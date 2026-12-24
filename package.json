@@ -23,7 +23,7 @@
 		"@types/alpinejs": "^3.17.0",
 		"eslint": "^10.14.0",
 		"tailwindcss": "^4.3.5",
-		"typescript": "^6.0.3",
+		"typescript": "^7.1.2",
 		"typescript-eslint": "^8.72.1",
 		"vite": "^8.3.6"
 	}
