@@ -11,6 +11,9 @@ final readonly class Logo
 	public function __construct(
 		public string $content,
 		public string $mime,
+		/** rámeček v mm, do kterého se logo vejde (LogoSize) */
+		public int $maxWidth,
+		public int $maxHeight,
 	) {
 	}
 }

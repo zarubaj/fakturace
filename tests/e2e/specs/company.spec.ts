@@ -61,6 +61,14 @@ test('logo firmy: nahrání, náhled, PDF faktury, odebrání', async ({ page })
 	await expect(preview).toBeVisible();
 	expect(await preview.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBe(360);
 
+	// velikost loga na faktuře
+	const size = card.getByLabel('Velikost loga na faktuře');
+	await expect(size).toHaveValue('large');
+	await size.selectOption('small');
+	await card.getByRole('button', { name: 'Uložit velikost' }).click();
+	await expect(page.getByText('Velikost loga je uložená.')).toBeVisible();
+	await expect(size).toHaveValue('small');
+
 	await createDraft(page, 'Klient s logem', [{ name: 'Návrh loga', quantity: '1', unitPrice: '1000' }]);
 	await issueFromEditor(page, '2611000001');
 	const pdf = await page.request.get(new URL(page.url()).pathname + '/pdf');

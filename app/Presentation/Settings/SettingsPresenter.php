@@ -178,6 +178,25 @@ final class SettingsPresenter extends SecuredPresenter
 	}
 
 
+	/** velikost loga na konceptech a nově vystavených dokladech */
+	protected function createComponentLogoSizeForm(): Form
+	{
+		$form = $this->createForm();
+		$form->addSelect('size', 'ui.settings.logo.size', [
+			'small' => 'ui.settings.logo.sizes.small',
+			'medium' => 'ui.settings.logo.sizes.medium',
+			'large' => 'ui.settings.logo.sizes.large',
+		])->setDefaultValue($this->getCompany->handle($this->tenant())->logoSize)->setOption('col', 'half');
+		$form->addSubmit('send', 'ui.settings.logo.size_save');
+		$form->onSuccess[] = function (Form $form, array $values): void {
+			$this->companyLogo->resize($this->tenant(), $values);
+			$this->flash('ui.settings.logo.flash.resized');
+			$this->redirect('this');
+		};
+		return $form;
+	}
+
+
 	public function handleRemoveLogo(): void
 	{
 		$this->companyLogo->remove($this->tenant());

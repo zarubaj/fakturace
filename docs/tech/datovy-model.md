@@ -165,6 +165,7 @@ Generováno: `bin/console docs:data-model` (z Doctrine metadat).
 | default_currency | string(3) |  |
 | default_note_before | text |  |
 | default_note_footer | text |  |
+| logo_size | enum |  |
 | bank_card_auto_match | boolean |  |
 | proforma_auto_invoice | boolean |  |
 | proforma_auto_send_invoice | boolean |  |
@@ -290,6 +291,7 @@ Generováno: `bin/console docs:data-model` (z Doctrine metadat).
 | settled_amount | decimal | ano |
 | content_hash | string(64) | ano |
 | pdf_template_version | string(10) | ano |
+| supplier_logo_size | enum |  |
 | issued_at | datetime_immutable | ano |
 | cancelled_at | datetime_immutable | ano |
 | cancelled_reason | string(255) | ano |

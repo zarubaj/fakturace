@@ -86,7 +86,9 @@ bin/console document:verify-integrity         # přepočet content_hash vystaven
 
 Změna vzhledu PDF = nová verze adresáře (aktuálně `v3`) a `InvoicePdfService::TemplateVersion`; staré verze zůstávají.
 Logo firmy (`<účet>/<firma>/logo/<sha256>.png|jpg`, `CompanyLogoHandler`) se při vystavení uloží k dokladu jako snapshot
-(`document.supplier_logo_file_id`, spolu se snapshotem dodavatele); koncept kreslí aktuální logo. Soubory log se
+(`document.supplier_logo_file_id`, spolu se snapshotem dodavatele); koncept kreslí aktuální logo.
+Velikost (`LogoSize`, `company.logo_size` → snapshot `document.supplier_logo_size`) přidává ke stylům šablony
+`LatteInvoiceHtmlRenderer`; velká = rozměry šablony, takže starší doklady vyjdou beze změny. Soubory log se
 nemažou ani při odebrání – regenerace PDF tak dá shodný dokument.
 
 ## Plánovač pravidelných dokladů

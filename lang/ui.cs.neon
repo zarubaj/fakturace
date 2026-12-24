@@ -786,16 +786,23 @@ settings:
 		deleted: 'Smazáno.'
 	logo:
 		title: 'Logo'
-		intro: 'Logo se tiskne vlevo nahoře na PDF faktur a výzev (nejvýš 60 × 20 mm). Bez loga zůstane místo prázdné. Nově vystavené doklady převezmou aktuální logo, už vystavené si nechají to své.'
+		intro: 'Logo se tiskne vlevo nahoře na PDF faktur a výzev. Bez loga zůstane místo prázdné. Nově vystavené doklady převezmou aktuální logo, už vystavené si nechají to své.'
 		empty: 'Logo zatím nemáte.'
 		file: 'Obrázek loga'
 		hint: '%formats%, nejvýš 1 MB. Nejlépe s průhledným pozadím a na šířku.%converted%'
 		converted: '%formats% se převedou na PNG.'
 		upload: 'Nahrát logo'
+		size: 'Velikost loga na faktuře'
+		sizes:
+			small: 'malé (nejvýš 36 × 10 mm)'
+			medium: 'střední (nejvýš 48 × 15 mm)'
+			large: 'velké (nejvýš 60 × 20 mm)'
+		size_save: 'Uložit velikost'
 		remove: 'Odebrat logo'
 		remove_confirm: 'Odebrat logo? Už vystavené doklady si ho ponechají.'
 		flash:
 			uploaded: 'Logo je nahrané.'
+			resized: 'Velikost loga je uložená.'
 			removed: 'Logo je odebrané.'
 
 mail:

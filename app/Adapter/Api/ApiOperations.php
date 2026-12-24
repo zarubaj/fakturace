@@ -727,6 +727,8 @@ final class ApiOperations
 				fn(TenantContext $ctx, array $p, array $in) => $this->updateSettings->handle($c($ctx, $p), $in), output: CompanyDto::class),
 			new Operation('upload_company_logo', 'PUT', $companyPath . '/settings/logo', ['companyId'], CompanyInputs::logo(),
 				fn(TenantContext $ctx, array $p, array $in) => $this->companyLogo->upload($c($ctx, $p), $in), output: CompanyDto::class),
+			new Operation('set_company_logo_size', 'PUT', $companyPath . '/settings/logo-size', ['companyId'], CompanyInputs::logoSize(),
+				fn(TenantContext $ctx, array $p, array $in) => $this->companyLogo->resize($c($ctx, $p), $in), output: CompanyDto::class),
 			new Operation('get_company_logo', 'GET', $companyPath . '/settings/logo', ['companyId'], null,
 				fn(TenantContext $ctx, array $p) => $this->companyLogo->download($c($ctx, $p)), readOnly: true),
 			new Operation('delete_company_logo', 'DELETE', $companyPath . '/settings/logo', ['companyId'], null,

@@ -20,11 +20,14 @@ Změna údajů se projeví jen na nových fakturách; vystavené faktury mají �
 ## Logo
 
 Pod údaji firmy je sekce **Logo**. Nahrajte obrázek **PNG nebo JPG** (nejvýš 1 MB; HEIC, AVIF a WebP se převedou na PNG, pokud to server umí) – na PDF faktur a výzev
-k úhradě se vytiskne vlevo nahoře (nejvýš 60 × 20 mm, poměr stran zůstává). Nejlépe vypadá logo na šířku
+k úhradě se vytiskne vlevo nahoře (poměr stran zůstává). Nejlépe vypadá logo na šířku
 s průhledným nebo bílým pozadím. Bez loga zůstane místo v hlavičce prázdné.
 
 - Nové logo se použije na **koncepty a nově vystavené** doklady. Už vystavené doklady si ponechají logo
   z okamžiku vystavení (stejně jako údaje firmy); u nezamčené faktury ho převezme **Obnovit údaje dodavatele**.
+- **Velikost loga na faktuře** (u nahraného loga): malé (nejvýš 36 × 10 mm), střední (48 × 15 mm) nebo velké
+  (60 × 20 mm, výchozí). Obrázek kvůli tomu nezmenšujte – ve vyšším rozlišení je tisk ostřejší. Velikost se stejně
+  jako logo změní jen na konceptech a nově vystavených dokladech.
 - **Odebrat logo** ho přestane používat na nových dokladech, vystavené doklady ho dál mají.
 
 ## DPH – registrace plátce a identifikované osoby

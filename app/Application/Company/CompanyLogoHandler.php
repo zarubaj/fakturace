@@ -13,6 +13,7 @@ use App\Application\Shared\Transaction;
 use App\Application\Shared\ValidationFailed;
 use App\Application\Upload\UploadFormats;
 use App\Model\Company\CompanyRepository;
+use App\Model\Company\LogoSize;
 use App\Model\File\FileKind;
 use App\Model\File\FileStorage;
 use App\Model\File\StoredFile;
@@ -71,6 +72,25 @@ final class CompanyLogoHandler
 			$this->transaction->flush();
 			$company->setLogo($file);
 			$this->audit->record($ctx, 'company.logo_uploaded', 'company', $company->getId(), ['fileId' => $file->getId(), 'filename' => $name]);
+			return CompanyDto::from($company);
+		});
+	}
+
+
+	/**
+	 * Velikost loga na konceptech a nově vystavených dokladech (vystavené si nesou svou).
+	 * @param array<mixed> $input CompanyInputs::logoSize()
+	 */
+	public function resize(TenantContext $ctx, array $input): CompanyDto
+	{
+		$ctx->requireScope('settings:write');
+		$size = LogoSize::from((string) InputValidator::validate(CompanyInputs::logoSize(), $input)['size']);
+		return $this->transaction->run(function () use ($ctx, $size): CompanyDto {
+			$company = $this->companies->get($ctx->accountId, $ctx->companyId());
+			if ($company->getLogoSize() !== $size) {
+				$company->setLogoSize($size);
+				$this->audit->record($ctx, 'company.logo_resized', 'company', $company->getId(), ['size' => $size->value]);
+			}
 			return CompanyDto::from($company);
 		});
 	}

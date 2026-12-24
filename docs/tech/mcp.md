@@ -24,7 +24,7 @@ Tools jsou 1:1 k aplikačním službám a vznikají ze stejného registru jako R
 `resume_recurring_document`, `skip_recurring_period`, `issue_recurring_document_now`, `preview_recurring_document`,
 `list_recurring_document_documents` ([pravidelne-doklady.md](pravidelne-doklady.md)); `preview_next_number`, `list_contacts`, `get_contact`, `create_contact`,
 `update_contact`, `lookup_business_registry` (ARES podle IČO, [ares.md](ares.md)), `get_company_settings`, `update_company_settings`,
-`upload_company_logo`, `get_company_logo`, `delete_company_logo`, `get_upload_formats` (formáty příloh a loga podle
+`upload_company_logo`, `set_company_logo_size`, `get_company_logo`, `delete_company_logo`, `get_upload_formats` (formáty příloh a loga podle
 schopností serveru, [prijate-doklady.md](prijate-doklady.md#formáty-nahrávaných-souborů)), `list_number_series`, `list_units`,
 `list_payment_methods`, `list_bank_accounts`; Daňový přehled: `list_tax_years`, `get_tax_overview`
 (popis výslovně uvádí, že jde o orientační výpočet), `save_tax_profile`, `recalculate_tax_year`,

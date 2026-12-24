@@ -40,6 +40,8 @@ final readonly class CompanyDto extends Dto
 		public bool $proformaAutoSendInvoice = false,
 		/** firma má logo do hlavičky PDF (stažení get_company_logo) */
 		public bool $hasLogo = false,
+		/** velikost loga v PDF: small | medium | large */
+		public string $logoSize = 'large',
 	) {
 	}
 
@@ -52,7 +54,7 @@ final readonly class CompanyDto extends Dto
 			$a->street, $a->city, $a->zip, $a->country, $c->getRegistryText(), $c->getEmail(), $c->getPhone(), $c->getWeb(),
 			$c->getDefaultDueDays(), $c->getDefaultCurrency(), $c->getDefaultNoteBefore(), $c->getDefaultNoteFooter(),
 			$c->getDefaultIncomeCategory()?->getId(), $c->getDefaultExpenseCategory()?->getId(), $c->isBankCardAutoMatch(), $c->isProformaAutoInvoice(), $c->isProformaAutoSendInvoice(),
-			$c->getLogo() !== null,
+			$c->getLogo() !== null, $c->getLogoSize()->value,
 		);
 	}
 }

@@ -76,7 +76,7 @@ bin/console oauth:client:create --account=1 --name="Skript" --confidential
 | `GET /registry/subjects?ico=` | `lookup_business_registry` (údaje z ARES, nic neukládá) | contacts:read |
 | `GET/PUT /companies/{c}/settings` | `get_company_settings`, `update_company_settings` | settings:* |
 | `GET /upload-formats` | `get_upload_formats` – formáty příloh a loga, které server přijme (podle Imagicku / GD), s cílovým formátem převodu | expenses:* nebo settings:* |
-| `PUT/GET/DELETE /companies/{c}/settings/logo` | `upload_company_logo` (`filename`, `content` base64 PNG/JPG ≤ 1 MB, HEIC/AVIF/WebP převedené na PNG), `get_company_logo` (obrázek), `delete_company_logo`; `hasLogo` v nastavení firmy | settings:* |
+| `PUT/GET/DELETE /companies/{c}/settings/logo` | `upload_company_logo` (`filename`, `content` base64 PNG/JPG ≤ 1 MB, HEIC/AVIF/WebP převedené na PNG), `get_company_logo` (obrázek), `delete_company_logo`; `PUT …/settings/logo-size` `set_company_logo_size` (`size`: small/medium/large); `hasLogo`, `logoSize` v nastavení firmy | settings:* |
 | `…/bank-accounts` (`type` bank/cash), `…/units`, `…/payment-methods`, `…/number-series` (CRUD) | `list_*` | settings:* |
 | `GET /companies/{c}/tax-years` | `list_tax_years` | tax:read |
 | `GET /companies/{c}/tax-years/{year}?asOf&projection` | `get_tax_overview` (orientační výpočet) | tax:read |

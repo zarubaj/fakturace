@@ -153,7 +153,7 @@ final class InvoicePdfService
 
 
 	/**
-	 * Logo do hlavičky: vystavený doklad svůj snapshot (logo v okamžiku vystavení – shodná regenerace PDF), koncept
+	 * Logo do hlavičky: vystavený doklad svůj snapshot (logo a velikost v okamžiku vystavení – shodná regenerace PDF), koncept
 	 * aktuální logo firmy. Chybí-li soubor v úložišti, PDF je bez loga.
 	 */
 	private function logo(Document $document): ?Logo
@@ -163,7 +163,8 @@ final class InvoicePdfService
 			return null;
 		}
 		$content = $this->storage->read($file->getPath());
-		return $content === null ? null : new Logo($content, $file->getMime());
+		$size = $document->isDraft() ? $document->getCompany()->getLogoSize() : $document->getSupplierLogoSize();
+		return $content === null ? null : new Logo($content, $file->getMime(), $size->maxWidth(), $size->maxHeight());
 	}
 
 

@@ -24,6 +24,15 @@ final class CompanyInputs
 	}
 
 
+	public static function logoSize(): ObjectShape
+	{
+		return S::object([
+			'size' => S::enum(['small', 'medium', 'large'])->required()
+				->description('Největší rozměr loga v PDF: small 36 × 10 mm, medium 48 × 15 mm, large 60 × 20 mm'),
+		]);
+	}
+
+
 	public static function company(): ObjectShape
 	{
 		return S::object([

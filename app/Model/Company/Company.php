@@ -88,6 +88,9 @@ class Company implements HasTimestamps
 	#[ORM\JoinColumn(name: 'logo_file_id', nullable: true, onDelete: 'SET NULL')]
 	private ?StoredFile $logo = null;
 
+	#[ORM\Column(type: 'enum', enumType: LogoSize::class, options: ['values' => ['small', 'medium', 'large'], 'default' => 'large'])]
+	private LogoSize $logoSize = LogoSize::Large;
+
 	/** automatické párování plateb kartou bez VS (přesná částka, ±1 den) */
 	#[ORM\Column(type: 'boolean', options: ['default' => true])]
 	private bool $bankCardAutoMatch = true;
@@ -149,6 +152,12 @@ class Company implements HasTimestamps
 			throw new \LogicException('Logo musí být soubor druhu logo této firmy.');
 		}
 		$this->logo = $file;
+	}
+
+
+	public function setLogoSize(LogoSize $size): void
+	{
+		$this->logoSize = $size;
 	}
 
 
@@ -451,5 +460,11 @@ class Company implements HasTimestamps
 	public function getLogo(): ?StoredFile
 	{
 		return $this->logo;
+	}
+
+
+	public function getLogoSize(): LogoSize
+	{
+		return $this->logoSize;
 	}
 }

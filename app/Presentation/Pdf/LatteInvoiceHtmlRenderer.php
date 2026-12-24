@@ -46,7 +46,14 @@ final class LatteInvoiceHtmlRenderer implements InvoiceHtmlRenderer
 			'qr' => $qrPng === null ? null : 'data:image/png;base64,' . base64_encode($qrPng),
 			'logo' => $logo === null ? null : 'data:' . $logo->mime . ';base64,' . base64_encode($logo->content),
 			'draft' => $draft,
-			'css' => (string) file_get_contents($dir . '/invoice.css'),
+			'css' => file_get_contents($dir . '/invoice.css') . self::logoCss($logo),
 		]);
+	}
+
+
+	/** Rámeček loga podle zvolené velikosti (přebíjí styl šablony; velké má stejné rozměry jako šablona). */
+	private static function logoCss(?Logo $logo): string
+	{
+		return $logo === null ? '' : sprintf("\n.logo { max-height: %dmm; max-width: %dmm; }\n", $logo->maxHeight, $logo->maxWidth);
 	}
 }

@@ -7,6 +7,7 @@ namespace App\Model\Document;
 use App\Model\Account\User;
 use App\Model\Company\BankAccount;
 use App\Model\Company\Company;
+use App\Model\Company\LogoSize;
 use App\Model\Company\PaymentMethod;
 use App\Model\Company\VatStatus;
 use App\Model\Contact\Contact;
@@ -299,6 +300,10 @@ class Document implements HasTimestamps
 	#[ORM\ManyToOne(targetEntity: StoredFile::class)]
 	#[ORM\JoinColumn(name: 'supplier_logo_file_id', nullable: true, onDelete: 'SET NULL')]
 	private ?StoredFile $supplierLogo = null;
+
+	/** velikost loga v PDF v okamžiku vystavení */
+	#[ORM\Column(type: 'enum', enumType: LogoSize::class, options: ['values' => ['small', 'medium', 'large'], 'default' => 'large'])]
+	private LogoSize $supplierLogoSize = LogoSize::Large;
 
 	#[ORM\Column(type: 'datetime_immutable', nullable: true)]
 	private ?\DateTimeImmutable $issuedAt = null;
@@ -1049,6 +1054,7 @@ class Document implements HasTimestamps
 		$this->sourceFile = $issue->sourceFile;
 		// PDF převzatého dokladu kreslíme my – s logem firmy v okamžiku převzetí
 		$this->supplierLogo = $this->company->getLogo();
+		$this->supplierLogoSize = $this->company->getLogoSize();
 		$this->contentHash = ContentHash::of($this->canonicalData());
 		// převzatý doklad už odběratel dostal z původního systému – odeslaný a zamčený
 		$this->sentAt = $now;
@@ -1519,6 +1525,7 @@ class Document implements HasTimestamps
 		);
 		$this->supplierRegistryText = $company->getRegistryText();
 		$this->supplierLogo = $company->getLogo();
+		$this->supplierLogoSize = $company->getLogoSize();
 		$this->supplierVatPayer = $registration?->getStatus() === VatStatus::Payer;
 		$this->supplierVatStatus = $registration?->getStatus() ?? VatStatus::None;
 		$this->supplierPhone = $company->getPhone();
@@ -2023,6 +2030,12 @@ class Document implements HasTimestamps
 	public function getSupplierLogo(): ?StoredFile
 	{
 		return $this->supplierLogo;
+	}
+
+
+	public function getSupplierLogoSize(): LogoSize
+	{
+		return $this->supplierLogoSize;
 	}
 
 

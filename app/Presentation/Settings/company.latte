@@ -16,6 +16,7 @@
 		</div>
 		<a n:href="removeLogo!" class="btn btn-ghost btn-sm text-rose-600" data-confirm="{_'ui.settings.logo.remove_confirm'}" data-testid="company-logo-remove">{icon('trash')} {_'ui.settings.logo.remove'}</a>
 	</div>
+	<div class="mb-6" data-testid="company-logo-size">{include '../@form.latte', form: $presenter['logoSizeForm']}</div>
 	{else}
 	<p class="mb-4 text-sm" data-testid="company-logo-empty">{_'ui.settings.logo.empty'}</p>
 	{/if}

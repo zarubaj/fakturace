@@ -67,6 +67,35 @@ $plain = $s->issued($ctx);
 Assert::null($document($plain->id)->getSupplierLogo());
 Assert::same($withoutLogo, $images($s->get(GetInvoicePdfQuery::class)->handle($ctx, $plain->id)->content));
 
+// velikost: koncept podle firmy, vystavený doklad si nese svou i při regeneraci
+$logo->uploadContent($ctx, 'logo.png', $png(1200, 400, 90));
+$logoMm = static function (string $pdf): array {
+	// rozměry prvního (největšího na šířku) obrázku loga 3 : 1 z matice „w 0 0 h x y cm“ v obsahu stránky
+	preg_match_all('~stream\r?\n(.*?)\r?\nendstream~s', $pdf, $streams);
+	foreach ($streams[1] as $stream) {
+		preg_match_all('~([\d.]+) 0 0 ([\d.]+) [\d.]+ [\d.]+ cm /I~', (string) @gzuncompress($stream), $m, PREG_SET_ORDER);
+		foreach ($m as [, $width, $height]) {
+			if (abs((float) $width / (float) $height - 3) < 0.05) {
+				return [round((float) $width * 25.4 / 72), round((float) $height * 25.4 / 72)];
+			}
+		}
+	}
+	return [];
+};
+$pdfOf = static fn(int $id): string => $s->get(GetInvoicePdfQuery::class)->handle($ctx, $id)->content;
+Assert::same('large', $s->get(GetCompanySettingsQuery::class)->handle($ctx)->logoSize);
+Assert::same([60.0, 20.0], $logoMm($pdfOf($draft->id)));
+$large = $s->issued($ctx);
+Assert::same('small', $logo->resize($ctx, ['size' => 'small'])->logoSize);
+Assert::same([30.0, 10.0], $logoMm($pdfOf($draft->id)));
+$small = $s->issued($ctx);
+$logo->resize($ctx, ['size' => 'medium']);
+Assert::same([45.0, 15.0], $logoMm($pdfOf($draft->id)));
+$pdfService = $s->get(App\Application\Pdf\InvoicePdfService::class);
+Assert::same([60.0, 20.0], $logoMm($pdfService->regenerate($document($large->id))));
+Assert::same([30.0, 10.0], $logoMm($pdfService->regenerate($document($small->id))));
+Assert::exception(fn() => $logo->resize($ctx, ['size' => 'huge']), App\Application\Shared\ValidationFailed::class);
+
 // REST: nahrání, stažení, odebrání; zápis jen se settings:write
 $http = new HttpCall($s->container);
 $oauth = new OAuthHelper($s, $http);
@@ -81,6 +110,7 @@ $jpeg = (static function (): string {
 $put = $http->rest('PUT', "/companies/$cid/settings/logo", $token, ['filename' => 'logo.jpg', 'content' => base64_encode($jpeg)]);
 Assert::same(200, $put['status'], $put['body']);
 Assert::true($put['json']['hasLogo']);
+Assert::same('small', $http->rest('PUT', "/companies/$cid/settings/logo-size", $token, ['size' => 'small'])['json']['logoSize']);
 $get = $http->rest('GET', "/companies/$cid/settings/logo", $token);
 Assert::same([200, $jpeg], [$get['status'], $get['body']]);
 Assert::same(422, $http->rest('PUT', "/companies/$cid/settings/logo", $token, ['filename' => 'x.png'])['status']);

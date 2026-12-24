@@ -107,6 +107,7 @@ tools:
 	get_company_settings: 'Nastavení firmy (dodavatele).'
 	update_company_settings: 'Změní údaje firmy. Plátcovství DPH a identifikovanou osobu nemění – to jsou registrace k DPH (create_vat_registration).'
 	upload_company_logo: 'Nahraje logo firmy do hlavičky PDF (PNG nebo JPG v base64, max. 1 MB; HEIC, AVIF a WebP se převedou na PNG, pokud to server umí – get_upload_formats). Nově vystavené doklady ho převezmou, už vystavené si nechají své.'
+	set_company_logo_size: 'Nastaví velikost loga v PDF (small, medium, large). Platí pro koncepty a nově vystavené doklady, už vystavené se nemění.'
 	get_company_logo: 'Stáhne logo firmy (obrázek).'
 	delete_company_logo: 'Odebere logo firmy; nově vystavené doklady budou bez loga, už vystavené si své logo nechají.'
 	lookup_vat_payer: 'Ověří DIČ v Registru plátců DPH Finanční správy: plátce / identifikovaná osoba / nenalezen, nespolehlivý plátce, zveřejněné bankovní účty. Datum registrace registr nevrací. Nic neukládá.'
