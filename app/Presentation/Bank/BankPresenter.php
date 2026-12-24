@@ -157,6 +157,7 @@ final class BankPresenter extends SecuredPresenter
 				'matched' => $result->matchedCount,
 				'categorized' => $result->categorizedCount,
 			]);
+			$this->flashSkippedRules($result->skippedCount, $result->skippedRules);
 			$importId = count($result->imports) === 1 ? $result->imports[0]->id : null;
 			$this->redirect('default', ['import' => $importId, 'account' => null, 'status' => null, 'q' => null, 'page' => 1]);
 		};

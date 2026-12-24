@@ -27,6 +27,8 @@ final readonly class PaymentRuleDto extends Dto
 		public ?string $amountTo,
 		public int $categoryId,
 		public string $categoryName,
+		/** směr kategorie income | expense | both – pravidlo zařadí jen pohyby tohoto směru */
+		public string $categoryDirection,
 		public string $note,
 		public bool $active,
 		public int $appliedCount,
@@ -41,7 +43,7 @@ final readonly class PaymentRuleDto extends Dto
 			$r->getId(), $r->getName(), $r->getPriority(), $r->getDirection()->value, $r->getBankAccount()?->getId(),
 			$r->getCounterpartyAccount(), $r->getCounterpartyBankCode(), $r->getVariableSymbol(), $r->getSpecificSymbol(),
 			$r->getConstantSymbol(), $r->getMessageContains(), $r->getAmountFrom(), $r->getAmountTo(), $r->getCategory()->getId(),
-			$r->getCategory()->getPath(), $r->getNote(), $r->isActive(), $r->getAppliedCount(), Formats::dateTime($r->getLastAppliedAt()),
+			$r->getCategory()->getPath(), $r->getCategory()->getDirection()->value, $r->getNote(), $r->isActive(), $r->getAppliedCount(), Formats::dateTime($r->getLastAppliedAt()),
 		);
 	}
 }

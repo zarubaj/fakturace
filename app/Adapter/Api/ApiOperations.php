@@ -16,6 +16,7 @@ use App\Application\Bank\ImportResultDto;
 use App\Application\Bank\SaveBankSettingsHandler;
 use App\Application\Bank\CategorizeBankTransactionHandler;
 use App\Application\Bank\PaymentRuleDto;
+use App\Application\Bank\PaymentRuleResultDto;
 use App\Application\Bank\PaymentRulesHandler;
 use App\Application\Bank\ListBankStatementImportsQuery;
 use App\Application\Bank\ListBankTransactionsQuery;
@@ -577,7 +578,7 @@ final class ApiOperations
 					return null;
 				}, status: 204, destructive: true, mcp: false),
 			new Operation('apply_payment_rules', 'POST', $companyPath . '/payment-rules/apply', ['companyId'], null,
-				fn(TenantContext $ctx, array $p) => $this->rules->apply($c($ctx, $p)), output: MatchResultDto::class),
+				fn(TenantContext $ctx, array $p) => $this->rules->apply($c($ctx, $p)), output: PaymentRuleResultDto::class),
 			new Operation('update_bank_settings', 'PUT', $companyPath . '/bank-settings', ['companyId'], BankInputs::settings(),
 				fn(TenantContext $ctx, array $p, array $in) => $this->bankSettings->handle($c($ctx, $p), $in), output: CompanyDto::class, mcp: false),
 			new Operation('match_bank_transactions', 'POST', $tx . '/match', ['companyId'], BankInputs::match(),

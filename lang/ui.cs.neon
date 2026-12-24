@@ -1162,6 +1162,9 @@ rule:
 		transfer: 'Převod na vlastní účet'
 	flash:
 		applied: 'Pravidla zařadila %categorized% z %checked% nespárovaných pohybů.'
+		skipped: 'Pohyby, které vyhověly pravidlu, ale nezařadily se: %skipped%. Kategorie pravidla není pro jejich směr (příjem / výdaj) nebo je neaktivní. Pravidla: %rules%.'
+		one_way_expense: 'Kategorie „%category%“ je jen pro výdaje – pravidlo zařadí jen odchozí pohyby. Pro příchozí založte další pravidlo s příjmovou kategorií, nebo kategorii změňte směr na „příjem i výdaj“.'
+		one_way_income: 'Kategorie „%category%“ je jen pro příjmy – pravidlo zařadí jen příchozí pohyby. Pro odchozí založte další pravidlo s výdajovou kategorií, nebo kategorii změňte směr na „příjem i výdaj“.'
 
 number_series:
 	new: 'Nová číselná řada'

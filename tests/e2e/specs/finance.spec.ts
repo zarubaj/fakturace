@@ -257,6 +257,22 @@ test('ostatní platby: zařazení pohybu do kategorie, pravidlo z pohybu, návrh
 	await page.getByTestId('rule-templates').getByRole('link', { name: 'Daň z příjmů (finanční úřad)' }).click();
 	await expect(page.getByLabel('Protiúčet')).toHaveValue('721-*');
 	await expect(page.getByLabel('Zařadit do kategorie').locator('option:checked')).toHaveText('Daň z příjmů');
+	await expect(page.getByLabel('Směr')).toHaveValue('any'); // platba i vratka
+
+	// směr proti kategorii nejde uložit; „příchozí i odchozí“ s výdajovou kategorií upozorní při uložení i po použití
+	await page.goto('/nastaveni/pravidla/nove');
+	await page.getByLabel('Název').fill('Osobní účet');
+	await page.getByLabel('Zařadit do kategorie').selectOption({ label: 'Osobní výběr' });
+	await page.getByLabel('Směr').selectOption('in');
+	await page.getByLabel('Částka od').fill('1');
+	await page.getByRole('button', { name: 'Uložit' }).click();
+	await expect(page.getByText('Směr pravidla neodpovídá kategorii „Osobní výběr“')).toBeVisible();
+	await page.getByLabel('Směr').selectOption('any');
+	await page.getByRole('button', { name: 'Uložit' }).click();
+	await expect(page.locator('.flash-warning')).toContainText('Kategorie „Osobní výběr“ je jen pro výdaje');
+	await page.getByTestId('rules-apply').click();
+	await expect(page.locator('.flash-warning')).toContainText('vyhověly pravidlu, ale nezařadily se');
+	await expect(page.locator('.flash-warning')).toContainText('Pravidla: Osobní účet.');
 });
 
 test('příjmy a výdaje: přehled podle kategorií, peněžní deník, export CSV a PDF', async ({ page }) => {

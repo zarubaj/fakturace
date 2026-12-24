@@ -73,6 +73,30 @@ $file = base64_encode((string) file_get_contents(__DIR__ . '/../Fixtures/bank/ab
 $import = $s->get(ImportBankStatementHandler::class)->handle($ctx, ['content' => $file, 'filename' => 'vypis.gpc', 'bankAccountId' => $main]);
 Assert::same([5, 1], [$import->importedCount, $import->categorizedCount]); // odchozí 1 250,50 Kč → Provozní režie
 
+// vratka daně (příchozí) se zařadí stejnou kategorií – daň a pojistné jsou příjem i výdaj
+$refundRule = $rules->save($ctx, null, ['name' => 'Daň – platba i vratka', 'categoryId' => $cat['income_tax'], 'counterpartyAccount' => '721-77628111', 'counterpartyBankCode' => '0710', 'variableSymbol' => '1234567890']);
+Assert::same(['any', 'both'], [$refundRule->direction, $refundRule->categoryDirection]);
+$refund = $s->bankTransaction($ctx, $main, '2026-03-16', '3400.00', '1234567890', '721-77628111', '0710');
+$rules->apply($ctx);
+Assert::same(['categorized', 'Daň z příjmů'], [$detail($refund)->matchStatus, $detail($refund)->categoryName]);
+
+// výdajová kategorie na příchozí pohyb: nezařadí se a výsledek to řekne; druhé pravidlo (vklad) ho zařadí
+$deposit = $s->bankTransaction($ctx, $main, '2026-03-17', '7000.00', null, '670100-2205000001', '6210');
+$personal = ['counterpartyAccount' => '670100-2205000001', 'counterpartyBankCode' => '6210'];
+$rules->save($ctx, null, ['name' => 'Osobní účet – výběr', 'categoryId' => $cat['personal_withdrawal']] + $personal);
+$result = $rules->apply($ctx);
+Assert::same([0, 1, ['Osobní účet – výběr']], [$result->matchedCount, $result->skippedCount, $result->skippedRules]);
+Assert::same('unmatched', $detail($deposit)->matchStatus);
+$rules->save($ctx, null, ['name' => 'Osobní účet – vklad', 'categoryId' => $cat['personal_deposit'], 'direction' => 'in', 'priority' => 5] + $personal);
+$result = $rules->apply($ctx);
+Assert::same([1, 0, []], [$result->matchedCount, $result->skippedCount, $result->skippedRules]);
+Assert::same('Osobní vklad', $detail($deposit)->categoryName);
+
+// směr pravidla proti směru kategorie nejde uložit
+foreach ([['in', 'personal_withdrawal'], ['out', 'personal_deposit']] as [$direction, $code]) {
+	Assert::exception(fn() => $rules->save($ctx, null, ['name' => 'Nesmysl', 'categoryId' => $cat[$code], 'direction' => $direction] + $personal), DomainError::class, 'payment_rule.direction_mismatch');
+}
+
 // použitou kategorii nejde smazat; izolace tenantu
 $own = $s->get(SaveCategoryHandler::class)->handle($ctx, null, ['name' => 'Moje', 'direction' => 'expense']);
 $rules->save($ctx, null, ['name' => 'Moje', 'categoryId' => $own->id, 'messageContains' => 'xyz']);

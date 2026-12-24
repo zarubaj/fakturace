@@ -610,10 +610,10 @@ final class SettingsPresenter extends SecuredPresenter
 
 	/** šablony návrhů pravidel – kód kategorie a předvyplněné podmínky */
 	private const array RuleTemplates = [
-		'income_tax' => ['category' => 'income_tax', 'direction' => 'out', 'counterpartyAccount' => '721-*', 'counterpartyBankCode' => '0710'],
+		'income_tax' => ['category' => 'income_tax', 'direction' => 'any', 'counterpartyAccount' => '721-*', 'counterpartyBankCode' => '0710'],
 		'vat' => ['category' => 'vat_payment', 'direction' => 'any', 'counterpartyAccount' => '705-*', 'counterpartyBankCode' => '0710'],
-		'social' => ['category' => 'insurance_social', 'direction' => 'out', 'counterpartyBankCode' => '0710'],
-		'health' => ['category' => 'insurance_health', 'direction' => 'out'],
+		'social' => ['category' => 'insurance_social', 'direction' => 'any', 'counterpartyBankCode' => '0710'],
+		'health' => ['category' => 'insurance_health', 'direction' => 'any'],
 		'atm' => ['category' => 'personal_withdrawal', 'direction' => 'out', 'messageContains' => 'bankomat'],
 	];
 
@@ -729,7 +729,12 @@ final class SettingsPresenter extends SecuredPresenter
 			foreach (['amountFrom', 'amountTo'] as $field) {
 				$values[$field] = trim((string) $values[$field]) === '' ? null : str_replace([' ', ','], ['', '.'], (string) $values[$field]);
 			}
-			$this->saveCatalog($form, fn() => $this->rules->save($this->tenant(), $this->rule?->id, $values), 'rules');
+			$this->saveCatalog($form, function () use ($values): void {
+				$rule = $this->rules->save($this->tenant(), $this->rule?->id, $values);
+				if ($rule->direction === 'any' && $rule->categoryDirection !== 'both') {
+					$this->flash($rule->categoryDirection === 'income' ? 'ui.rule.flash.one_way_income' : 'ui.rule.flash.one_way_expense', 'warning', ['category' => $rule->categoryName]);
+				}
+			}, 'rules');
 		};
 		return $form;
 	}
@@ -751,6 +756,7 @@ final class SettingsPresenter extends SecuredPresenter
 	{
 		$result = $this->rules->apply($this->tenant());
 		$this->flash('ui.rule.flash.applied', 'success', ['categorized' => $result->matchedCount, 'checked' => $result->checkedCount]);
+		$this->flashSkippedRules($result->skippedCount, $result->skippedRules);
 		$this->redirect('rules');
 	}
 

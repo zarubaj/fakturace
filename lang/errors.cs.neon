@@ -53,6 +53,7 @@ attachment:
 payment_rule:
 	no_condition: 'Pravidlo musí mít aspoň jednu podmínku (protiúčet, symbol, text, částka nebo účet).'
 	amount_range: 'Částka od musí být menší než částka do.'
+	direction_mismatch: 'Směr pravidla neodpovídá kategorii „%name%“ (příjem / výdaj) – pravidlo by nic nezařadilo.'
 received:
 	no_supplier: 'Vyplňte dodavatele.'
 	no_supplier_number: 'Vyplňte číslo dokladu dodavatele.'

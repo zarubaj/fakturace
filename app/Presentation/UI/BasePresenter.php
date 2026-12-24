@@ -75,6 +75,18 @@ abstract class BasePresenter extends Presenter
 	}
 
 
+	/**
+	 * pohyby, které vyhověly pravidlu plateb, ale jeho kategorii nešlo přiřadit
+	 * @param list<string> $rules
+	 */
+	protected function flashSkippedRules(int $count, array $rules): void
+	{
+		if ($count > 0) {
+			$this->flash('ui.rule.flash.skipped', 'warning', ['skipped' => $count, 'rules' => implode(', ', $rules)]);
+		}
+	}
+
+
 	/** chyby AJAX formuláře (validace i chyby přidané v onSuccess): překreslit snippet s formulářem, jinak by se nezobrazily */
 	protected function redrawOnError(Form $form, string $snippet): void
 	{

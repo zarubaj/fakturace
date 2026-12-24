@@ -121,16 +121,18 @@ final class PaymentRulesHandler
 
 
 	/** použít pravidla na všechny nespárované pohyby bez dokladu */
-	public function apply(TenantContext $ctx): MatchResultDto
+	public function apply(TenantContext $ctx): PaymentRuleResultDto
 	{
 		$ctx->requireScope('bank:write');
-		return $this->transaction->run(function () use ($ctx): MatchResultDto {
+		return $this->transaction->run(function () use ($ctx): PaymentRuleResultDto {
 			$company = $this->companies->get($ctx->accountId, $ctx->companyId());
 			$unmatched = $this->transactions->listUnmatched($company->getId());
-			$count = $this->service->apply($unmatched);
+			$result = $this->service->apply($unmatched);
 			$this->transaction->flush();
-			$this->audit->record($ctx, 'payment_rule.applied', 'company', $company->getId(), ['checked' => count($unmatched), 'categorized' => $count]);
-			return new MatchResultDto(count($unmatched), $count);
+			$this->audit->record($ctx, 'payment_rule.applied', 'company', $company->getId(), [
+				'checked' => $result->checkedCount, 'categorized' => $result->matchedCount, 'skipped' => $result->skippedCount,
+			]);
+			return $result;
 		});
 	}
 }

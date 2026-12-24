@@ -34,7 +34,7 @@ Assert::same('transfer', $codes['transfer']);
 
 // filtr směru: příjmy = income + both
 $income = array_map(fn($c) => $c->code, $list->handle($a, ['direction' => 'income']));
-Assert::same(['services_sale', 'goods_sale', 'other_income', 'personal_deposit', 'vat_payment', 'transfer'], $income);
+Assert::same(['services_sale', 'goods_sale', 'other_income', 'personal_deposit', 'insurance_social', 'insurance_health', 'income_tax', 'vat_payment', 'transfer'], $income);
 
 // skupina a podkategorie: podkategorie dědí směr a režim, ve stromu je pod skupinou
 $group = $save->handle($a, null, ['name' => 'Kancelář', 'isGroup' => true, 'direction' => 'expense', 'taxTreatment' => 'taxable', 'sortOrder' => 55]);

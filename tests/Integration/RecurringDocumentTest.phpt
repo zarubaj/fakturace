@@ -58,13 +58,13 @@ Assert::same([['2026-04-01', '2026-03-27', 'Předplatné duben 2026'], ['2026-05
 	array_map(static fn($p) => [$p->periodFrom, $p->issueOn, $p->firstItem], $preview));
 
 // den vystavení ještě nenastal
-Assert::same(['issued' => 0, 'failed' => 0, 'templates' => 0], $run->handle());
+Assert::same(['issued' => 0, 'failed' => 0, 'templates' => 0], $run->handle(companyId: $ctx->companyId()));
 
 // 27. 3.: vystaví výzvu za duben; odběratel aktuální z kontaktu
 $contacts->handle($ctx, $contactId, ['name' => 'Předplatitel s.r.o.', 'ico' => '87654321', 'street' => 'Nová 5', 'city' => 'Praha']);
 $s->clock()->set('2026-03-27 06:00:00');
-Assert::same(['issued' => 1, 'failed' => 0, 'templates' => 1], $run->handle());
-Assert::same(['issued' => 0, 'failed' => 0, 'templates' => 0], $run->handle()); // dvojí běh téhož dne
+Assert::same(['issued' => 1, 'failed' => 0, 'templates' => 1], $run->handle(companyId: $ctx->companyId()));
+Assert::same(['issued' => 0, 'failed' => 0, 'templates' => 0], $run->handle(companyId: $ctx->companyId())); // dvojí běh téhož dne
 $docs = $list->documents($ctx, $monthly->id);
 Assert::count(1, $docs);
 $april = $s->get(GetInvoiceQuery::class)->handle($ctx, $docs[0]->id, IssuedDocumentKind::PaymentRequest);
@@ -81,7 +81,7 @@ Assert::same(['2026-04-01', '2026-04-30', 'Předplatné duben 2026'], [$aprilInv
 
 // výpadek plánovače: 15. 7. doběhnou zmeškaná období květen–srpen (vystavení srpna 27. 7. ještě ne)
 $s->clock()->set('2026-07-15 06:00:00');
-Assert::same(['issued' => 3, 'failed' => 0, 'templates' => 1], $run->handle());
+Assert::same(['issued' => 3, 'failed' => 0, 'templates' => 1], $run->handle(companyId: $ctx->companyId()));
 Assert::same(['2631000004', 'Předplatné červenec 2026'], [($last = $list->documents($ctx, $monthly->id)[0])->number, $s->get(GetInvoiceQuery::class)->handle($ctx, $last->id, IssuedDocumentKind::PaymentRequest)->items[0]->name]);
 // limit dohánění: šablona od roku 2024 vystaví za běh nejvýše CatchUpLimit dokladů
 $old = $save->handle($ctx, null, $template(['name' => 'Stará', 'startsOn' => '2024-01-01', 'issueOffsetDays' => 0]));
@@ -93,9 +93,9 @@ $save->delete($ctx, $old->id);
 Assert::same('2026-09-01', $schedule->skip($ctx, $monthly->id)->nextPeriodFrom);
 $schedule->pause($ctx, $monthly->id);
 $s->clock()->set('2026-09-01 06:00:00');
-Assert::same(0, $run->handle()['issued']);
+Assert::same(0, $run->handle(companyId: $ctx->companyId())['issued']);
 Assert::true($schedule->resume($ctx, $monthly->id)->active);
-Assert::same(1, $run->handle()['issued']);
+Assert::same(1, $run->handle(companyId: $ctx->companyId())['issued']);
 // začátek a interval po vystavení nejdou změnit, ostatní ano
 Assert::exception(static fn() => $save->handle($ctx, $monthly->id, $template(['startsOn' => '2026-05-01'])), DomainError::class, 'recurring.schedule_locked');
 Assert::same('Předplatné ACME (upraveno)', $save->handle($ctx, $monthly->id, $template(['name' => 'Předplatné ACME (upraveno)']))->name);
@@ -107,7 +107,7 @@ $s->get(IssueRecurringDocumentHandler::class)->handle($ctx, $twice->id);
 Assert::same([true, null, 2], [($t = $list->get($ctx, $twice->id))->finished, $t->nextIssueOn, $t->occurrences]);
 Assert::exception(static fn() => $s->get(IssueRecurringDocumentHandler::class)->handle($ctx, $twice->id), DomainError::class, 'recurring.finished');
 $until = $save->handle($ctx, null, $template(['name' => 'Do konce září', 'startsOn' => '2026-08-01', 'endsOn' => '2026-09-30', 'issueOffsetDays' => 0]));
-Assert::same(2, $run->handle()['issued']);
+Assert::same(2, $run->handle(companyId: $ctx->companyId())['issued']);
 Assert::true($list->get($ctx, $until->id)->finished);
 
 // faktura rovnou, režim koncept; plátce DPH: DUZP = konec období
@@ -115,19 +115,19 @@ $s->vatPayerSince($ctx, '2026-07-01');
 $invoiceTemplate = $save->handle($ctx, null, $template(['name' => 'Faktura čtvrtletně', 'outputType' => 'invoice', 'startsOn' => '2026-07-01', 'intervalCount' => 3, 'billInArrears' => true, 'issueOffsetDays' => 0]));
 Assert::same('2026-09-30', $invoiceTemplate->nextIssueOn);
 $s->clock()->set('2026-10-01 06:00:00');
-$run->handle();
+$run->handle(companyId: $ctx->companyId());
 $quarter = $s->get(GetInvoiceQuery::class)->handle($ctx, $list->documents($ctx, $invoiceTemplate->id)[0]->id);
 Assert::same(['invoice', '2026-10-01', '2026-09-30', 'Předplatné červenec 2026'], [$quarter->type, $quarter->issueDate, $quarter->taxableSupplyDate, $quarter->items[0]->name]);
 // plátce k DUZP: šablona bez sazeb → základní sazba
 Assert::same(['with_vat', '21.00'], [$quarter->vatMode, $quarter->items[0]->vatRate]);
 $draftTemplate = $save->handle($ctx, null, $template(['name' => 'Koncept', 'startsOn' => '2026-10-01', 'issueOffsetDays' => 0, 'issueMode' => 'draft']));
-$run->handle();
+$run->handle(companyId: $ctx->companyId());
 Assert::same(['draft', null], [($d = $list->documents($ctx, $draftTemplate->id)[0])->status, $d->number]);
 // sazby a režim šablony: 12 %, mimo DPH; režim exempt bez důvodu by vystavení zastavil – šablona si ho pamatuje
 $rated = $save->handle($ctx, null, $template(['name' => 'Se sazbami', 'outputType' => 'invoice', 'startsOn' => '2026-10-01', 'issueOffsetDays' => 0, 'issueMode' => 'draft',
 	'items' => [['name' => 'Kniha', 'unitPrice' => '100', 'vatRate' => '12'], ['name' => 'Poštovné', 'unitPrice' => '50', 'vatRate' => 'none']]]));
 Assert::same(['12', 'none'], array_map(static fn($i) => $i->vatRate, $rated->items));
-$run->handle();
+$run->handle(companyId: $ctx->companyId());
 $ratedDoc = $s->get(GetInvoiceQuery::class)->handle($ctx, $list->documents($ctx, $rated->id)[0]->id);
 Assert::same(['with_vat', '12.00', null, '162.00'], [$ratedDoc->vatMode, $ratedDoc->items[0]->vatRate, $ratedDoc->items[1]->vatRate, $ratedDoc->total]);
 Assert::same('outside_scope', $save->handle($ctx, $rated->id, $template(['name' => 'Se sazbami', 'outputType' => 'invoice', 'startsOn' => '2026-10-01', 'vatMode' => 'outside_scope']))->vatMode);
@@ -138,7 +138,7 @@ $broken = $save->handle($ctx, null, $template(['name' => 'Rozbitá', 'contactId'
 $healthy = $save->handle($ctx, null, $template(['name' => 'Zdravá', 'startsOn' => '2026-11-01', 'issueOffsetDays' => 0]));
 $s->get(DeactivateContactHandler::class)->handle($ctx, $otherContact);
 $s->clock()->set('2026-11-01 06:00:00');
-$result = $run->handle();
+$result = $run->handle(companyId: $ctx->companyId());
 Assert::true($result['failed'] >= 1);
 Assert::same(['recurring.contact_inactive', '2026-11-01', 0], [($b = $list->get($ctx, $broken->id))->lastError, $b->nextPeriodFrom, $b->occurrences]);
 // text chyby s parametry (jméno odběratele), jak ho ukazuje detail šablony

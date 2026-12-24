@@ -7,6 +7,7 @@ namespace App\Model\Payment;
 use App\Model\Bank\AccountNumber;
 use App\Model\Company\BankAccount;
 use App\Model\Company\Company;
+use App\Model\Finance\CategoryDirection;
 use App\Model\Finance\FinanceCategory;
 use App\Model\Shared\DomainError;
 use App\Model\Shared\HasTimestamps;
@@ -111,6 +112,11 @@ class PaymentRule implements HasTimestamps
 		}
 		if (!$data->category->isAssignable() && $data->category !== $current) {
 			throw new DomainError('finance_category.not_assignable', ['name' => $data->category->getPath()]);
+		}
+		$categoryDirection = $data->category->getDirection();
+		if (($data->direction === PaymentRuleDirection::In && !$categoryDirection->allows(CategoryDirection::Income))
+			|| ($data->direction === PaymentRuleDirection::Out && !$categoryDirection->allows(CategoryDirection::Expense))) {
+			throw new DomainError('payment_rule.direction_mismatch', ['name' => $data->category->getPath()]);
 		}
 		$conditions = [$data->bankAccount, $data->counterpartyAccount, $data->counterpartyBankCode, $data->variableSymbol,
 			$data->specificSymbol, $data->constantSymbol, $data->messageContains, $data->amountFrom, $data->amountTo];

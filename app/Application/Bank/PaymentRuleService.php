@@ -28,31 +28,39 @@ final class PaymentRuleService
 
 	/**
 	 * @param list<BankTransaction> $transactions
-	 * @return int počet zařazených pohybů
+	 * Pohyb, kterému pravidlo vyhoví, ale jeho kategorii přiřadit nejde (směr, neaktivní), a nezařadí ho ani jiné
+	 * pravidlo, se vrátí jako přeskočený – jinak by uživatel nevěděl, proč se nezařadil.
 	 */
-	public function apply(array $transactions): int
+	public function apply(array $transactions): PaymentRuleResultDto
 	{
 		$rules = [];
-		$count = 0;
+		$count = $skipped = 0;
+		$skippedRules = [];
 		foreach ($transactions as $transaction) {
 			if ($transaction->getMatchStatus() !== MatchStatus::Unmatched || $transaction->getPayments() !== []) {
 				continue;
 			}
 			$companyId = $transaction->getBankAccount()->getCompany()->getId();
 			$rules[$companyId] ??= $this->transactions->listRules($companyId, onlyActive: true);
+			$failed = [];
 			foreach ($rules[$companyId] as $rule) {
 				if ($rule->matches($transaction)) {
 					try {
 						$this->categorize($transaction, $rule);
 					} catch (DomainError) {
-						continue; // kategorie nesedí na směr pohybu – zkusit další pravidlo
+						$failed[$rule->getId()] = $rule->getName(); // kategorii nejde přiřadit – zkusit další pravidlo
+						continue;
 					}
 					$count++;
-					break;
+					continue 2;
 				}
 			}
+			if ($failed !== []) {
+				$skipped++;
+				$skippedRules += $failed;
+			}
 		}
-		return $count;
+		return new PaymentRuleResultDto(count($transactions), $count, $skipped, array_values($skippedRules));
 	}
 
 

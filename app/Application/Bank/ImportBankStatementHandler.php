@@ -144,10 +144,7 @@ final class ImportBankStatementHandler
 				$matchedTotal += $matched;
 			}
 			// pravidla plateb na pohyby, které nespároval žádný doklad (nezávisle na automatickém párování)
-			$categorized = 0;
-			foreach ($new as [, $imported]) {
-				$categorized += $this->rules->apply($imported);
-			}
+			$ruleResult = $this->rules->apply(array_merge(...array_column($new, 1)));
 			$this->transaction->flush();
 			foreach ($imports as $import) {
 				$this->audit->record($ctx, 'bank_statement.imported', 'bank_statement_import', $import->getId(), [
@@ -164,7 +161,9 @@ final class ImportBankStatementHandler
 				array_sum(array_map(static fn($i) => $i->getImportedCount(), $imports)),
 				array_sum(array_map(static fn($i) => $i->getDuplicateCount(), $imports)),
 				$matchedTotal,
-				$categorized,
+				$ruleResult->matchedCount,
+				$ruleResult->skippedCount,
+				$ruleResult->skippedRules,
 			);
 		});
 		$this->mailer->dispatch($ctx); // faktury z uhrazených výzev – e-mail až po commitu

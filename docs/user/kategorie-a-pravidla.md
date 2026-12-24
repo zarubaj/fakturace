@@ -16,8 +16,8 @@ Každá firma má předem připravené kategorie (štítek **výchozí**):
 | Prodej služeb, Prodej zboží, Ostatní příjmy | příjem | daňový |
 | Osobní vklad | příjem | osobní |
 | Materiál a zboží, Software a služby online, Provozní režie, Cestovné a doprava, Služby a subdodávky, Bankovní poplatky | výdaj | daňový |
-| Reprezentace, Pořízení majetku, Sociální pojištění OSVČ, Zdravotní pojištění OSVČ, Daň z příjmů | výdaj | nedaňový |
-| DPH (platba / vratka) | příjem i výdaj | nedaňový |
+| Reprezentace, Pořízení majetku | výdaj | nedaňový |
+| Sociální pojištění OSVČ, Zdravotní pojištění OSVČ, Daň z příjmů, DPH (platba / vratka) | příjem i výdaj (platba i vratka) | nedaňový |
 | Osobní výběr | výdaj | osobní |
 | Převod mezi vlastními účty | příjem i výdaj | průběžná položka |
 
@@ -68,6 +68,10 @@ z příjmů na finanční úřad –, kód banky, variabilní / specifický / ko
 - Pravidla se použijí při **importu výpisu** na pohyby, které se nespárovaly s žádným dokladem, v pořadí podle
   čísla **Pořadí** (menší dřív; první vyhovující vyhraje).
 - **Použít na nespárované pohyby** je projde znovu (třeba po založení nového pravidla).
+- Pravidlo zařadí jen pohyby, pro které je jeho kategorie určená: **výdajová kategorie nezařadí příchozí platbu**
+  a naopak. Pro platby od i na stejný osobní účet proto založte dvě pravidla – odchozí → *Osobní výběr*, příchozí →
+  *Osobní vklad*. Když pohyb pravidlu vyhoví, ale kategorie pro něj není, aplikace na to po použití pravidel i po
+  importu výpisu upozorní a vypíše, o která pravidla jde.
 - V detailu pohybu tlačítko **Vytvořit pravidlo** předvyplní pravidlo z pohybu (protiúčet, VS, směr, kategorie).
 - **Návrhy pravidel** dole na stránce předvyplní pravidla pro daň z příjmů a DPH (finanční úřad), sociální a zdravotní
   pojištění, výběr z bankomatu a převody na vaše další účty – zkontrolujte je a doplňte (např. variabilní symbol plátce

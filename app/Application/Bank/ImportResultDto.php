@@ -11,7 +11,10 @@ use App\Application\Shared\ListOf;
 /** Výsledek importu souboru (soubor může obsahovat více výpisů). */
 final readonly class ImportResultDto extends Dto
 {
-	/** @param list<BankStatementImportDto> $imports */
+	/**
+	 * @param list<BankStatementImportDto> $imports
+	 * @param list<string> $skippedRules
+	 */
 	public function __construct(
 		public string $format,
 		#[ListOf(BankStatementImportDto::class)]
@@ -22,6 +25,10 @@ final readonly class ImportResultDto extends Dto
 		public int $matchedCount,
 		/** zařazeno pravidly plateb */
 		public int $categorizedCount = 0,
+		/** vyhověly pravidlu, ale jeho kategorie není pro směr pohybu nebo je neaktivní */
+		public int $skippedCount = 0,
+		/** názvy pravidel, kterých se to týká */
+		public array $skippedRules = [],
 	) {
 	}
 }

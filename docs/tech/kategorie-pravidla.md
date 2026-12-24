@@ -19,7 +19,8 @@
   i u podkategorie, dotazy statistik tak nepotřebují join na skupinu.
 - `isAssignable()` = není skupina, je aktivní a aktivní je i její skupina.
 - Výchozí sada `FinanceCategoryDefaults::Set` (plochá, 18 kategorií) se zakládá v `CompanyDefaults::create()`;
-  stávajícím firmám ji doplnila migrace `Version20261108125813` (spolu se scopes `expenses:read/write`).
+  stávajícím firmám ji doplnila migrace `Version20261108125813` (spolu se scopes `expenses:read/write`). Daň z příjmů
+  a pojistné jsou `both` kvůli vratkám (stávajícím firmám `Version20261224210000`).
 - Smazat jde jen vlastní kategorii bez odkazů (`FinanceCategoryRepository::countUsages()` – seznam tabulek
   a sloupců v `DoctrineFinanceCategoryRepository::UsageColumns`, doplňuje se s každou tabulkou, která na kategorii odkazuje).
 
@@ -51,10 +52,13 @@ a se směrem pohybu; stav `categorized` (zrušení → `unmatched`). Kategorie s
 `counterparty_account` (`*` = libovolné znaky; porovnává se normalizované číslo bez úvodních nul i původní text),
 `counterparty_bank_code`, VS/SS/KS (bez úvodních nul), `message_contains` (zpráva + název protistrany, bez diakritiky
 a velikosti písmen), `amount_from`/`amount_to` (absolutní částka), `category_id`, `note`, `active`, statistika
-`applied_count`, `last_applied_at`. Pravidlo bez podmínky nejde uložit.
+`applied_count`, `last_applied_at`. Pravidlo bez podmínky nejde uložit,
+stejně jako pravidlo se směrem, který kategorie nedovolí (`payment_rule.direction_mismatch`); u `any` s jednosměrnou
+kategorií UI jen upozorní.
 
 `PaymentRuleService::apply()` – pro pohyby ve stavu `unmatched` bez dokladů první vyhovující aktivní pravidlo podle
-priority (kategorie se špatným směrem se přeskočí). Volá ho `ImportBankStatementHandler` po automatickém párování
+priority. Když kategorii nejde přiřadit (směr, neaktivní), zkusí další pravidlo; nezařadí-li pohyb žádné, započte ho do
+`skippedCount` / `skippedRules` (`PaymentRuleResultDto`, `ImportResultDto`). Volá ho `ImportBankStatementHandler` po automatickém párování
 (i u účtů bez párování; `ImportResultDto::$categorizedCount`) a `apply_payment_rules`.
 
 Návrhy pravidel v UI (`SettingsPresenter::RuleTemplates`): FÚ 721-*/0710 → daň z příjmů, 705-*/0710 → DPH,
