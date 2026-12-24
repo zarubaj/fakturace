@@ -40,8 +40,9 @@
 				@input="Array.from($refs.contactSelect.querySelector('select').options).forEach(o => o.hidden = o.value !== '' && !o.text.toLowerCase().includes(search.toLowerCase()))">
 			<div n:snippet="contactSelect" x-ref="contactSelect">
 			{var $form = $presenter['invoiceForm']}
-				<label n:name="contactId" class="sr-only">{_'ui.invoice.form.contact'}</label>
-				<select n:name="contactId" class="input" x-model="contact" data-testid="contact-select"></select>
+				{* snippet se překresluje i samostatně (mimo <form>) – pole proto objektem, ne názvem *}
+				<label n:name="$form['contactId']" class="sr-only">{_'ui.invoice.form.contact'}</label>
+				<select n:name="$form['contactId']" class="input" x-model="contact" x-init="contact = {json_encode((string) ($form['contactId']->getValue() ?? ''))}" data-testid="contact-select"></select>
 			</div>
 			<div x-show="contact === '' || contact === null" class="mt-4 grid grid-cols-6 gap-3" data-testid="inline-customer">
 				{foreach [name => 'col-span-6', ico => 'col-span-3 sm:col-span-2', dic => 'col-span-3 sm:col-span-2', email => 'col-span-6 sm:col-span-2', street => 'col-span-6', city => 'col-span-4', zip => 'col-span-2'] as $field => $span}

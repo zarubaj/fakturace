@@ -486,12 +486,12 @@ final class InvoicePresenter extends SecuredPresenter
 		$form = $this->createForm();
 		$this->forms->addContactFields($form);
 		$form->addSubmit('send', 'ui.contact.create');
+		$this->redrawOnError($form, 'contactDialog');
 		$form->onSuccess[] = function (Form $form, array $values): void {
 			try {
 				$contact = $this->saveContact->handle($this->tenant(), null, $values);
 			} catch (ValidationFailed $e) {
 				$this->errors->applyToForm($e, $form);
-				$this->redrawControl('contactDialog');
 				return;
 			}
 			$this->flash('ui.contact.flash.created');
@@ -594,6 +594,7 @@ final class InvoicePresenter extends SecuredPresenter
 		$form->addCheckbox('attachPdf', $this->text('send.attach_pdf'));
 		$form->addSubmit('reload', 'ui.invoice.send.reload')->setValidationScope(['templateType']);
 		$form->addSubmit('send', 'ui.invoice.send.submit')->setOption('primary', true);
+		$this->redrawOnError($form, 'sendDialog'); // dialog zůstává otevřený
 		if ($draft !== null) {
 			$form->setDefaults([
 				'templateType' => $draft->templateType,
@@ -638,8 +639,6 @@ final class InvoicePresenter extends SecuredPresenter
 				$delivery = null;
 			}
 			if ($delivery === null) {
-				// AJAX formulář: bez překreslení by se chyba nezobrazila (dialog zůstává otevřený)
-				$this->isAjax() ? $this->redrawControl('sendDialog') : null;
 				return;
 			}
 			$this->flash('ui.invoice.flash.email_sent', 'success', ['to' => implode(', ', $delivery->recipients)]);

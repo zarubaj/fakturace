@@ -123,3 +123,27 @@ test('dialog vystavení s chybou jde zavřít křížkem', async ({ page }) => {
 	await expect(dialog).toBeHidden();
 	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Faktura koncept');
 });
+
+// Nový kontakt přímo z editoru: založí se, dialog se zavře, vybere se jako odběratel a rozepsaná faktura zůstane.
+test('nový kontakt z editoru faktury', async ({ page }) => {
+	await registerWithBank(page, 'Eva Kontaktní');
+	await page.goto('/faktury/nova');
+	await page.locator('[name="items[0][name]"]').fill('Rozepsaná položka');
+	await page.locator('[name="items[0][quantity]"]').fill('1');
+	await page.locator('[name="items[0][unitPrice]"]').fill('500');
+
+	await page.getByRole('button', { name: 'Nový kontakt' }).click();
+	const dialog = page.locator('#contact-dialog');
+	await dialog.locator('[name="name"]').fill('Nový odběratel s.r.o.');
+	await dialog.locator('[name="city"]').fill('Brno');
+	await dialog.locator('button[type="submit"], button[name="send"]').click();
+
+	await expect(dialog).toBeHidden();
+	await expect(page.getByTestId('contact-select').locator('option:checked')).toHaveText('Nový odběratel s.r.o.');
+	await expect(page.getByTestId('inline-customer')).toBeHidden();
+	await expect(page.locator('[name="items[0][name]"]')).toHaveValue('Rozepsaná položka');
+
+	await page.getByRole('button', { name: 'Uložit koncept' }).click();
+	await expect(page.getByText('Koncept je uložený.')).toBeVisible();
+	await expect(page.locator('main')).toContainText('Nový odběratel s.r.o.');
+});

@@ -12,7 +12,9 @@
 <div class="grid gap-6 lg:grid-cols-3">
 	<section class="card card-body lg:col-span-2" data-testid="import-form">
 		<h2 class="card-title mb-4">{_'ui.import.form.title'}</h2>
-		{include '../@form.latte', form: $presenter['importForm'], ajax: true}
+		<div n:snippet="importFormArea">
+			{include '../@form.latte', form: $presenter['importForm'], ajax: true}
+		</div>
 	</section>
 	<aside class="card card-body text-sm">
 		<h2 class="card-title mb-3">{_'ui.import.steps.title'}</h2>

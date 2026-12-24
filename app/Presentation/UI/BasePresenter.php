@@ -75,6 +75,17 @@ abstract class BasePresenter extends Presenter
 	}
 
 
+	/** chyby AJAX formuláře (validace i chyby přidané v onSuccess): překreslit snippet s formulářem, jinak by se nezobrazily */
+	protected function redrawOnError(Form $form, string $snippet): void
+	{
+		$form->onError[] = function () use ($snippet): void {
+			if ($this->isAjax()) {
+				$this->redrawControl($snippet);
+			}
+		};
+	}
+
+
 	/**
 	 * přesměrování, u AJAX požadavku jen překreslení snippetů a payload s URL pro Naja
 	 * @param array<string, mixed> $args

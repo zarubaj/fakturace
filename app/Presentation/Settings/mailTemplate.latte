@@ -17,6 +17,8 @@
 	<a n:if="!$item->isDefault" n:href="resetTemplate! type: $item->type" class="btn btn-ghost text-rose-600" data-confirm="{_'ui.mail.reset_confirm'}" data-testid="mail-template-reset">{icon('refresh')} {_'ui.mail.reset'}</a>
 </div>
 
+<div n:snippet="formArea">
+{var $form = $presenter['mailTemplateForm']}
 <form n:name="mailTemplateForm" class="ajax grid gap-6 lg:grid-cols-3" novalidate data-naja-force-redirect data-testid="mail-template-form"
 	x-data="{ target: null, insert(token) { const el = this.target ?? this.$root.querySelector('[data-placeholder-target=html]'); if (el.htmlEditor) { el.htmlEditor.insert(token); return; } const s = this.target ? el.selectionStart : el.value.length; const e = this.target ? el.selectionEnd : s; el.setRangeText(token, s, e, 'end'); el.dispatchEvent(new Event('input')); el.focus(); } }"
 	@focusin="if ($event.target.dataset.placeholderTarget) target = $event.target" @html-editor-focus="target = $event.detail">
@@ -65,4 +67,5 @@
 		{/if}
 	</section>
 </form>
+</div>
 {/block}

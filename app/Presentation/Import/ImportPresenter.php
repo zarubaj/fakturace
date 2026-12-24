@@ -62,6 +62,7 @@ final class ImportPresenter extends SecuredPresenter
 		$form->addSubmit('check', 'ui.import.form.check');
 		$form->addSubmit('send', 'ui.import.form.submit')
 			->setHtmlAttribute('data-confirm', $this->translator->translate('ui.import.form.confirm'));
+		$this->redrawOnError($form, 'importFormArea');
 		$form->onSuccess[] = function (Form $form, array $values) use ($upload): void {
 			$files = [];
 			foreach ($values['files'] as $file) {

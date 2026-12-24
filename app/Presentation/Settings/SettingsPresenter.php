@@ -966,6 +966,7 @@ final class SettingsPresenter extends SecuredPresenter
 		$form->addSubmit('preview', 'ui.mail.preview')->setValidationScope([]);
 		$form->addSubmit('sendPreview', 'ui.mail.preview_send')->setValidationScope([]);
 		$form->addSubmit('send', 'ui.common.save');
+		$this->redrawOnError($form, 'formArea');
 		$form->setDefaults([
 			'subject' => $this->mailTemplate->subject,
 			'bodyHtml' => $this->mailTemplate->bodyHtml,
@@ -1000,6 +1001,7 @@ final class SettingsPresenter extends SecuredPresenter
 					]);
 				} catch (ValidationFailed $e) {
 					$this->errors->applyToForm($e, $form);
+					return;
 				}
 				$this->isAjax() ? $this->redrawControl('preview') : null;
 				return;
