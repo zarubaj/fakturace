@@ -10,6 +10,14 @@ test('SMTP firmy, šablona s náhledem, úprava vystavené faktury, odeslání d
 	// nastavení SMTP (Mailpit) a zkušební e-mail
 	await page.goto('/nastaveni/emaily');
 	await expect(page.getByTestId('settings-mail')).toHaveClass(/active/);
+	// nová firma: odesílání vypnuté a prázdné nastavení jde uložit; zapnuté vyžaduje server
+	const enabled = page.getByLabel('Odesílání zapnuto');
+	await expect(enabled).not.toBeChecked();
+	await page.getByTestId('mail-settings').getByRole('button', { name: 'Uložit' }).click();
+	await expect(page.getByText('Nastavení odesílání je uložené.')).toBeVisible();
+	await enabled.check();
+	await page.getByTestId('mail-settings').getByRole('button', { name: 'Uložit' }).click();
+	await expect(page.getByTestId('mail-settings').getByText('Vyplňte prosím toto pole.').first()).toBeVisible();
 	await page.getByLabel('Server (host)').fill('mailpit');
 	await page.getByLabel('Port').fill('1025');
 	await page.getByLabel('Zabezpečení').selectOption('none');

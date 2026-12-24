@@ -7,6 +7,7 @@ test('výzva k úhradě e-mailem (Mailpit) a automatické odeslání faktury po 
 
 	// SMTP (Mailpit) a automatické vystavení i odeslání faktury po úhradě výzvy
 	await page.goto('/nastaveni/emaily');
+	await page.getByLabel('Odesílání zapnuto').check();
 	await page.getByLabel('Server (host)').fill('mailpit');
 	await page.getByLabel('Port').fill('1025');
 	await page.getByLabel('Zabezpečení').selectOption('none');

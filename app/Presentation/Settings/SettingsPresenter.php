@@ -876,8 +876,9 @@ final class SettingsPresenter extends SecuredPresenter
 	{
 		$settings = $this->getMailSettings->handle($this->tenant());
 		$form = $this->createForm();
-		$form->addCheckbox('enabled', 'ui.mail.enabled')->setOption('section', 'ui.mail.section_smtp');
-		$form->addText('smtpHost', 'ui.mail.smtp_host')->setRequired('validation.required')->setMaxLength(255)->setOption('col', 'half');
+		$enabled = $form->addCheckbox('enabled', 'ui.mail.enabled')->setOption('section', 'ui.mail.section_smtp');
+		$form->addText('smtpHost', 'ui.mail.smtp_host')->setMaxLength(255)->setOption('col', 'half')
+			->addConditionOn($enabled, Form::Equal, true)->addRule(Form::Filled, 'validation.required');
 		$form->addInteger('smtpPort', 'ui.mail.smtp_port')->setRequired('validation.required')->setOption('col', 'third')
 			->addRule(Form::Range, 'validation.range', [1, 65535]);
 		$form->addSelect('smtpEncryption', 'ui.mail.smtp_encryption', [
@@ -893,14 +894,14 @@ final class SettingsPresenter extends SecuredPresenter
 		if ($settings->hasPassword) {
 			$form->addCheckbox('clearPassword', 'ui.mail.clear_password');
 		}
-		$form->addEmail('fromEmail', 'ui.mail.from_email')->setRequired('validation.required')->setOption('col', 'half')
-			->setOption('section', 'ui.mail.section_sender');
+		$form->addEmail('fromEmail', 'ui.mail.from_email')->setOption('col', 'half')->setOption('section', 'ui.mail.section_sender')
+			->addConditionOn($enabled, Form::Equal, true)->addRule(Form::Filled, 'validation.required');
 		$form->addText('fromName', 'ui.mail.from_name')->setMaxLength(255)->setOption('col', 'half');
 		$form->addEmail('replyTo', 'ui.mail.reply_to')->setOption('col', 'half');
 		$form->addCheckbox('bccSelf', 'ui.mail.bcc_self');
 		$form->addSubmit('send', 'ui.common.save');
 		$form->setDefaults([
-			'enabled' => $settings->configured ? $settings->enabled : true,
+			'enabled' => $settings->enabled,
 			'smtpHost' => $settings->smtpHost,
 			'smtpPort' => $settings->smtpPort,
 			'smtpEncryption' => $settings->smtpEncryption,
@@ -912,12 +913,15 @@ final class SettingsPresenter extends SecuredPresenter
 		]);
 		$form->onSuccess[] = function (Form $form, array $values): void {
 			try {
-				$this->updateMailSettings->handle($this->tenant(), $values);
+				$saved = $this->updateMailSettings->handle($this->tenant(), $values);
 			} catch (ValidationFailed $e) {
 				$this->errors->applyToForm($e, $form);
 				return;
 			}
 			$this->flash('ui.mail.flash.saved');
+			if (!$saved->enabled && $saved->smtpHost !== '') {
+				$this->flash('ui.mail.flash.saved_disabled', 'warning');
+			}
 			$this->redirect('mail');
 		};
 		return $form;

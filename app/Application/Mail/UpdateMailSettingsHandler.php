@@ -7,8 +7,10 @@ namespace App\Application\Mail;
 use App\Application\Company\CompanyMapper;
 use App\Application\Schema\InputValidator;
 use App\Application\Shared\AuditLog;
+use App\Application\Shared\FieldError;
 use App\Application\Shared\TenantContext;
 use App\Application\Shared\Transaction;
+use App\Application\Shared\ValidationFailed;
 use App\Model\Company\CompanyRepository;
 use App\Model\Mail\MailRepository;
 use App\Model\Mail\MailSettings;
@@ -34,18 +36,26 @@ final class UpdateMailSettingsHandler
 	{
 		$ctx->requireScope('mail:write');
 		$v = InputValidator::validate(MailInputs::settings(), $input);
+		$enabled = (bool) ($v['enabled'] ?? true);
+		$host = CompanyMapper::strOrNull($v['smtpHost'] ?? null) ?? '';
+		$fromEmail = CompanyMapper::strOrNull($v['fromEmail'] ?? null) ?? '';
+		// vypnuté odesílání jde uložit i nevyplněné
+		$missing = $enabled ? array_keys(array_filter(['smtpHost' => $host, 'fromEmail' => $fromEmail], static fn(string $x) => $x === '')) : [];
+		if ($missing !== []) {
+			throw new ValidationFailed(array_map(static fn(string $field) => new FieldError($field, 'required'), $missing));
+		}
 		$password = CompanyMapper::strOrNull($v['smtpPassword'] ?? null);
-		return $this->transaction->run(function () use ($ctx, $v, $password): MailSettingsDto {
+		return $this->transaction->run(function () use ($ctx, $v, $password, $enabled, $host, $fromEmail): MailSettingsDto {
 			$company = $this->companies->get($ctx->accountId, $ctx->companyId());
 			$data = new MailSettingsData(
-				enabled: (bool) ($v['enabled'] ?? true),
-				smtpHost: CompanyMapper::str($v['smtpHost']),
+				enabled: $enabled,
+				smtpHost: $host,
 				smtpPort: (int) ($v['smtpPort'] ?? 587),
 				smtpEncryption: SmtpEncryption::from(CompanyMapper::str($v['smtpEncryption'] ?? 'tls')),
 				smtpUsername: CompanyMapper::strOrNull($v['smtpUsername'] ?? null),
 				sealedPassword: $password === null ? null : $this->sealer->seal($password),
 				clearPassword: (bool) ($v['clearPassword'] ?? false),
-				fromEmail: CompanyMapper::str($v['fromEmail']),
+				fromEmail: $fromEmail,
 				fromName: CompanyMapper::strOrNull($v['fromName'] ?? null) ?? $company->getName(),
 				replyTo: CompanyMapper::strOrNull($v['replyTo'] ?? null),
 				bccSelf: (bool) ($v['bccSelf'] ?? false),

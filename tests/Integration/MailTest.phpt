@@ -46,6 +46,13 @@ $mailer = $s->get(Mailer::class);
 \assert($mailer instanceof CollectingMailer);
 $storageDir = dirname(__DIR__) . '/temp/' . ((int) getenv(Tester\Environment::VariableThread)) . '/storage';
 
+// ---- nová firma má odesílání vypnuté; vypnuté jde uložit nevyplněné, zapnuté vyžaduje server i odesílatele
+Assert::false($s->get(GetMailSettingsQuery::class)->handle($ctx)->enabled);
+$settings = $s->get(UpdateMailSettingsHandler::class)->handle($ctx, ['enabled' => false, 'smtpHost' => '', 'fromEmail' => '']);
+Assert::same([true, false, false, ''], [$settings->configured, $settings->enabled, $settings->usable, $settings->smtpHost]);
+$e = Assert::exception(fn() => $s->get(UpdateMailSettingsHandler::class)->handle($ctx, ['enabled' => true, 'smtpHost' => ' ']), ValidationFailed::class);
+Assert::same([['smtpHost', 'required'], ['fromEmail', 'required']], array_map(static fn($x) => [$x->field, $x->code], $e->errors));
+
 // ---- nastavení SMTP: heslo šifrované, v DTO jen příznak; prázdné heslo ponechá uložené
 $settings = $s->get(UpdateMailSettingsHandler::class)->handle($ctx, [
 	'smtpHost' => 'mailpit', 'smtpPort' => 1025, 'smtpEncryption' => 'none', 'smtpUsername' => 'jan', 'smtpPassword' => 'tajne-heslo',

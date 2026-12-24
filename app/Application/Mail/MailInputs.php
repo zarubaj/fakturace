@@ -25,13 +25,13 @@ final class MailInputs
 	{
 		return S::object([
 			'enabled' => S::bool()->default(true),
-			'smtpHost' => S::string()->required(),
+			'smtpHost' => S::string()->nullable()->description('SMTP server; povinný, když je odesílání zapnuté'),
 			'smtpPort' => S::int(1, 65535)->default(587),
 			'smtpEncryption' => S::enum(['none', 'ssl', 'tls'])->default('tls')->description('tls = STARTTLS (587), ssl = implicitní TLS (465)'),
 			'smtpUsername' => S::string()->nullable(),
 			'smtpPassword' => S::string()->nullable()->description('Heslo SMTP; prázdné nebo vynechané = ponechat uložené'),
 			'clearPassword' => S::bool()->default(false)->description('Smazat uložené heslo'),
-			'fromEmail' => S::email()->required(),
+			'fromEmail' => S::email()->nullable()->description('E-mail odesílatele; povinný, když je odesílání zapnuté'),
 			'fromName' => S::string()->nullable(),
 			'replyTo' => S::email()->nullable(),
 			'bccSelf' => S::bool()->default(false)->description('Skrytá kopie každého e-mailu odesílateli'),

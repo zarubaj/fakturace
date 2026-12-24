@@ -16,7 +16,7 @@ tools:
 	unlock_invoice: 'Odemkne odeslanou fakturu pro úpravy (auditováno). Po úpravě ji znovu odešlete nebo označte jako odeslanou.'
 	refresh_invoice_supplier: 'Načte do vystavené neodeslané faktury aktuální údaje firmy a bankovního účtu (nové PDF). Při běžné úpravě se dodavatel nemění.'
 	get_mail_settings: 'Nastavení odesílání e-mailů firmy (SMTP, odesílatel) – bez hesla.'
-	update_mail_settings: 'Uloží SMTP a odesílatele firmy. Heslo se šifruje; prázdné = ponechat uložené, clearPassword = smazat.'
+	update_mail_settings: 'Uloží SMTP a odesílatele firmy (při zapnutém odesílání jsou povinné smtpHost a fromEmail). Heslo se šifruje; prázdné = ponechat uložené, clearPassword = smazat.'
 	send_test_email: 'Pošle zkušební e-mail přes SMTP firmy a uloží výsledek testu.'
 	list_mail_templates: 'Šablony e-mailů firmy (vystavení, uhrazení, upomínka, storno) – uložené i výchozí texty.'
 	get_mail_template: 'Jedna šablona e-mailu podle typu.'

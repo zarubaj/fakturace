@@ -875,6 +875,7 @@ mail:
 	reset_confirm: 'Zahodit vlastní text šablony a vrátit výchozí?'
 	flash:
 		saved: 'Nastavení odesílání je uložené.'
+		saved_disabled: 'Odesílání je vypnuté – e-maily se nebudou posílat, dokud nezaškrtnete „Odesílání zapnuto“.'
 		test_sent: 'Zkušební e-mail odeslán na %to%.'
 		test_failed: 'Zkušební e-mail se nepodařilo odeslat: %error%'
 		template_saved: 'Šablona je uložená.'

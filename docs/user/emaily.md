@@ -6,7 +6,7 @@ měnit, dokud ji výslovně neodemknete.
 
 ## Nastavení SMTP
 
-**Nastavení → E-maily.** Vyplňte server, port a zabezpečení podle návodu vašeho poskytovatele (Seznam, Google,
+**Nastavení → E-maily.** Nová firma má odesílání vypnuté – zaškrtněte **Odesílání zapnuto** a vyplňte server, port a zabezpečení podle návodu vašeho poskytovatele (Seznam, Google,
 Microsoft, hosting…), přihlašovací jméno a heslo, e-mail a jméno odesílatele. Heslo se ukládá zašifrované a nikde
 se nezobrazuje; prázdné pole při další úpravě heslo nemění. **Posílat skrytou kopii odesílateli** vám uloží kopii
 každého odeslaného e-mailu do vaší schránky.
