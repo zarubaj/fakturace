@@ -1,0 +1,127 @@
+/* Vlastní komponenty (bez UI knihovny). Barvy: neutrální zinc, akcent indigo-600, stavy emerald / amber / rose / zinc. */
+@layer components {
+	.btn {
+		@apply inline-flex items-center justify-center gap-1.5 rounded-md border border-zinc-300 bg-white px-3 py-1.5 text-sm font-medium text-zinc-700 shadow-xs transition
+			hover:bg-zinc-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600 disabled:cursor-not-allowed disabled:opacity-50
+			dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:bg-zinc-800;
+	}
+	.btn-primary {
+		@apply border-indigo-600 bg-indigo-600 text-white hover:bg-indigo-700 dark:border-indigo-500 dark:bg-indigo-600 dark:text-white dark:hover:bg-indigo-500;
+	}
+	.btn-danger {
+		@apply border-rose-600 bg-rose-600 text-white hover:bg-rose-700 dark:border-rose-600 dark:bg-rose-700 dark:text-white dark:hover:bg-rose-600;
+	}
+	.btn-ghost {
+		@apply border-transparent bg-transparent shadow-none hover:bg-zinc-100 dark:border-transparent dark:bg-transparent dark:hover:bg-zinc-800;
+	}
+	.btn-sm {
+		@apply px-2 py-1 text-xs;
+	}
+	.btn svg, .nav-link svg, .icon {
+		@apply size-4 shrink-0;
+	}
+
+	.input {
+		@apply block w-full rounded-md border border-zinc-300 bg-white px-2.5 py-1.5 text-sm text-zinc-900 shadow-xs placeholder:text-zinc-400
+			focus:border-indigo-600 focus:outline-none focus:ring-2 focus:ring-indigo-600/20
+			disabled:cursor-not-allowed disabled:bg-zinc-100 disabled:text-zinc-500
+			dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100 dark:disabled:bg-zinc-800;
+	}
+	.input.has-error, .has-error .input {
+		@apply border-rose-500 focus:border-rose-500 focus:ring-rose-500/20;
+	}
+	.label {
+		@apply mb-1 block text-sm font-medium text-zinc-700 dark:text-zinc-300;
+	}
+	.field-error {
+		@apply mt-1 text-xs text-rose-600 dark:text-rose-400;
+	}
+	.field-hint {
+		@apply mt-1 text-xs text-zinc-500 dark:text-zinc-400;
+	}
+	.checkbox {
+		@apply size-4 rounded border-zinc-300 text-indigo-600 focus:ring-indigo-600 dark:border-zinc-600 dark:bg-zinc-900;
+	}
+
+	.card {
+		@apply rounded-lg border border-zinc-200 bg-white shadow-xs dark:border-zinc-800 dark:bg-zinc-900;
+	}
+	.card-body {
+		@apply p-4 sm:p-5;
+	}
+	.card-title {
+		@apply text-sm font-semibold text-zinc-900 dark:text-zinc-100;
+	}
+
+	.table {
+		@apply w-full text-sm;
+	}
+	.table th {
+		@apply border-b border-zinc-200 px-3 py-2 text-left text-xs font-medium tracking-wide text-zinc-500 uppercase dark:border-zinc-800 dark:text-zinc-400;
+	}
+	.table td {
+		@apply border-b border-zinc-100 px-3 py-2.5 align-middle dark:border-zinc-800/60;
+	}
+	.table tbody tr:hover {
+		@apply bg-zinc-50 dark:bg-zinc-800/40;
+	}
+	.table .amount, .table th.amount {
+		@apply text-right;
+	}
+
+	.badge {
+		@apply inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium whitespace-nowrap;
+	}
+	.badge-draft { @apply bg-zinc-100 text-zinc-700 dark:bg-zinc-800 dark:text-zinc-300; }
+	.badge-unpaid { @apply bg-sky-50 text-sky-700 dark:bg-sky-950 dark:text-sky-300; }
+	.badge-partial { @apply bg-amber-50 text-amber-700 dark:bg-amber-950 dark:text-amber-300; }
+	.badge-paid { @apply bg-emerald-50 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300; }
+	.badge-overpaid { @apply bg-emerald-50 text-emerald-800 ring-1 ring-emerald-300 dark:bg-emerald-950 dark:text-emerald-200; }
+	.badge-overdue { @apply bg-rose-50 text-rose-700 dark:bg-rose-950 dark:text-rose-300; }
+	.badge-cancelled { @apply bg-zinc-100 text-zinc-500 line-through dark:bg-zinc-800 dark:text-zinc-400; }
+
+	.flash {
+		@apply rounded-md border px-4 py-3 text-sm;
+	}
+	.flash-success { @apply border-emerald-200 bg-emerald-50 text-emerald-800 dark:border-emerald-900 dark:bg-emerald-950 dark:text-emerald-200; }
+	.flash-error { @apply border-rose-200 bg-rose-50 text-rose-800 dark:border-rose-900 dark:bg-rose-950 dark:text-rose-200; }
+	.flash-info { @apply border-indigo-200 bg-indigo-50 text-indigo-800 dark:border-indigo-900 dark:bg-indigo-950 dark:text-indigo-200; }
+	.flash-warning { @apply border-amber-200 bg-amber-50 text-amber-800 dark:border-amber-900 dark:bg-amber-950 dark:text-amber-200; }
+
+	.nav-link {
+		@apply flex items-center gap-2.5 rounded-md px-2.5 py-1.5 text-sm font-medium text-zinc-600 hover:bg-zinc-100 hover:text-zinc-900
+			dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-zinc-100;
+	}
+	.nav-link.active {
+		@apply bg-zinc-100 text-zinc-900 dark:bg-zinc-800 dark:text-zinc-100;
+	}
+	.subnav {
+		@apply flex flex-wrap gap-1 border-b border-zinc-200 dark:border-zinc-800;
+	}
+	.subnav a {
+		@apply -mb-px border-b-2 border-transparent px-3 py-2 text-sm font-medium text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-100;
+	}
+	.subnav a.active {
+		@apply border-indigo-600 text-zinc-900 dark:text-zinc-100;
+	}
+
+	.dialog {
+		@apply m-auto w-full max-w-lg rounded-lg border border-zinc-200 bg-white p-0 text-zinc-900 shadow-xl backdrop:bg-zinc-950/40
+			dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-100;
+	}
+	.dialog-wide {
+		@apply max-w-3xl;
+	}
+	.empty-state {
+		@apply flex flex-col items-center gap-3 px-6 py-12 text-center text-sm text-zinc-500 dark:text-zinc-400;
+	}
+	.page-title {
+		@apply text-xl font-semibold tracking-tight;
+	}
+	.dl-grid {
+		@apply grid grid-cols-[minmax(8rem,auto)_1fr] gap-x-4 gap-y-1.5 text-sm;
+	}
+	.dl-grid dt {
+		@apply text-zinc-500 dark:text-zinc-400;
+	}
+}

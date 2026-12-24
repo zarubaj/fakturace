@@ -1,0 +1,57 @@
+{varType array $members}
+{varType string $accountName}
+{varType int $accountId}
+{varType App\Application\Company\CompanySummaryDto[] $companies}
+{block title}{_'ui.account.title'}{/block}
+{block content}
+{include '@tabs.latte'}
+<div class="grid gap-6 lg:grid-cols-2">
+	<section class="card" id="companies">
+		<div class="border-b border-zinc-200 px-4 py-3 dark:border-zinc-800">
+			<h2 class="card-title">{_'ui.account.companies'}</h2>
+			<p class="text-xs text-zinc-500">{_'ui.account.account_name', ['name' => $accountName, 'id' => $accountId]}</p>
+		</div>
+		<ul class="divide-y divide-zinc-100 dark:divide-zinc-800">
+			<li n:foreach="$companies as $company" class="flex items-center justify-between px-4 py-2.5 text-sm">
+				<span>{$company->name} <span n:if="$company->ico" class="text-zinc-400">· {$company->ico}</span></span>
+				{if $company->id === $activeCompanyId}
+					<span class="badge badge-paid">{_'ui.account.active_company'}</span>
+				{else}
+					<a n:href="switchCompany! companyId: $company->id" class="btn btn-sm">{_'ui.account.switch'}</a>
+				{/if}
+			</li>
+		</ul>
+		<details class="border-t border-zinc-200 p-4 dark:border-zinc-800">
+			<summary class="cursor-pointer text-sm font-medium text-indigo-600">{_'ui.account.add_company'}</summary>
+			<div class="mt-4">{include '../@form.latte', form: $presenter['companyForm']}</div>
+		</details>
+	</section>
+
+	<div class="space-y-6">
+		<section class="card">
+			<div class="border-b border-zinc-200 px-4 py-3 dark:border-zinc-800">
+				<h2 class="card-title">{_'ui.account.members'}</h2>
+				<p class="text-xs text-zinc-500">{_'ui.account.members_hint'}</p>
+			</div>
+			<ul class="divide-y divide-zinc-100 dark:divide-zinc-800">
+				<li n:foreach="$members as $member" class="px-4 py-2.5 text-sm">
+					<span class="font-medium">{$member['name']}</span> <span class="text-zinc-500">{$member['email']}</span>
+					<span n:if="$member['lastLoginAt']" class="block text-xs text-zinc-400">{_'ui.account.last_login', ['date' => ($member['lastLoginAt']|dateTime)]}</span>
+				</li>
+			</ul>
+			<p class="px-4 py-3 font-mono text-xs text-zinc-500">{_'ui.account.add_member_command', ['account' => $accountId]}</p>
+		</section>
+
+		<section class="card card-body">
+			<h2 class="card-title mb-4">{_'ui.account.change_password'}</h2>
+			{include '../@form.latte', form: $presenter['passwordForm']}
+		</section>
+
+		<section class="card card-body">
+			<h2 class="card-title mb-2">{_'ui.account.logout_everywhere'}</h2>
+			<p class="mb-4 text-sm text-zinc-500">{_'ui.account.logout_everywhere_hint'}</p>
+			<a n:href="logoutEverywhere!" class="btn btn-danger" data-confirm="{_'ui.account.logout_everywhere_confirm'}">{icon('log-out')} {_'ui.account.logout_everywhere'}</a>
+		</section>
+	</div>
+</div>
+{/block}

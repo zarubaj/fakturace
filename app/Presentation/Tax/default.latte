@@ -1,0 +1,362 @@
+{import '../@fields.latte'}
+{varType App\Application\Tax\TaxOverviewDto $overview}
+{varType int $year}
+{varType App\Application\Tax\TaxYearSummaryDto[] $years}
+{varType array $asOfOptions}
+{varType float $maxMonth}
+{varType array $steps}
+{varType array $legalParameters}
+{varType App\Application\Tax\LegalParameterDto[] $yearParameters}
+{varType array $hints}
+{varType bool $openProfile}
+{varType bool $entity}
+{varType array $entityInfo}
+{block title}{_'ui.tax.title'}{/block}
+{block content}
+<div n:snippet="tax" data-testid="tax-overview">
+{var $result = $overview->result}
+{var $profile = $overview->profile}
+
+{* hlavička: rok, stav roku, stav k, odhad *}
+<div class="mb-6 flex flex-wrap items-center justify-between gap-3">
+	<div class="flex flex-wrap items-center gap-3">
+		<h1 class="page-title">{_'ui.tax.title'}</h1>
+		<div class="relative" x-data="{ open: false }" @click.outside="open = false">
+			<button type="button" class="btn" @click="open = !open" data-testid="year-switcher">{$year} {icon('chevron-down')}</button>
+			<div x-show="open" x-cloak class="card absolute left-0 z-40 mt-1 w-56 p-1">
+				<a n:foreach="$years as $y" n:href="default year: $y->year, asOf: null, projection: false" n:class="nav-link, ajax, $y->year === $year ? active">
+					{$y->year}
+					<span class="ml-auto text-xs text-zinc-400">{$y->closed ? ('ui.tax.header.closed_short'|translate) : ('ui.tax.header.open_short'|translate)}</span>
+				</a>
+			</div>
+		</div>
+		{if $overview->closed}
+			<span class="badge badge-paid" data-testid="year-state">{_'ui.tax.header.closed'}</span>
+		{else}
+			<span class="badge badge-partial" data-testid="year-state">{_'ui.tax.header.open', ['date' => ($overview->asOf|date), 'months' => $overview->months]}</span>
+		{/if}
+		<span class="badge" data-testid="legal-form">{_'ui.tax.legal_form.' . $overview->legalForm}</span>
+		<span n:if="$overview->projection" class="badge badge-overdue" data-testid="projection-badge">{_'ui.tax.header.projection_badge'}</span>
+	</div>
+	<div class="flex flex-wrap items-center gap-2">
+		{if !$overview->closed}
+			<form n:name="asOfForm" class="ajax flex items-center gap-2" data-naja-history="replace">
+				<label n:name="asOf" class="text-sm text-zinc-500">{_'ui.tax.header.as_of'}</label>
+				<select n:name="asOf" class="input w-auto" data-submit-on-change data-testid="as-of"></select>
+				<noscript><button type="submit" class="btn btn-sm">{_'ui.common.show'}</button></noscript>
+			</form>
+			<a n:href="this projection: !$overview->projection" n:class="btn, ajax, $overview->projection ? btn-primary" data-testid="projection-toggle">
+				{icon('refresh')} {_'ui.tax.header.projection'}
+			</a>
+		{/if}
+		<button type="button" class="btn btn-ghost" data-dialog-open="parameters-dialog" data-testid="parameters-button">{icon('shield-check')} {_'ui.tax.parameters.button'}</button>
+	</div>
+</div>
+
+<div n:if="$overview->missingParameter" class="flash flash-warning mb-6" role="alert" data-testid="missing-parameters">
+	<p class="font-medium">{_'ui.tax.missing.title', ['year' => $year]}</p>
+	<p class="text-sm">{_'ui.tax.missing.detail', ['key' => $overview->missingParameter->key, 'date' => ($overview->missingParameter->date|date)]}</p>
+</div>
+
+<p n:if="$overview->projection" class="flash flash-warning mb-6" data-testid="projection-note">{_($entity ? 'ui.tax.entity.projection_note' : 'ui.tax.header.projection_note'), ['months' => $overview->months]}</p>
+
+{* příjmy (OSVČ) / fakturované výnosy (právnická osoba) a limity *}
+<section class="card card-body mb-6">
+	{if $entity}
+	<div class="flex flex-wrap items-end justify-between gap-4">
+		<div>
+			<p class="text-sm text-zinc-500">{_'ui.tax.entity.revenue'}</p>
+			<p class="mt-1 tabular-nums whitespace-nowrap text-3xl font-semibold" data-testid="tax-revenue">{$overview->turnover|czk}</p>
+			<p class="mt-1 text-xs text-zinc-500">{_'ui.tax.entity.revenue_hint', ['date' => ($overview->asOf|date)]}</p>
+		</div>
+		<div class="text-right">
+			<p class="text-sm text-zinc-500" title="{_'ui.tax.entity.paid_tooltip'}">{_'ui.tax.entity.paid'}</p>
+			<p class="mt-1 text-lg font-medium tabular-nums whitespace-nowrap" data-testid="tax-income">{$overview->income|czk}</p>
+		</div>
+	</div>
+
+	<div class="mt-6 grid h-40 grid-cols-12 items-end gap-1.5" role="img" aria-label="{_'ui.tax.entity.chart'}" data-testid="income-chart">
+		{foreach $overview->revenueByMonth as $m}
+			{var $height = max(2, (int) round((float) $m->amount / $maxMonth * 100))}
+			<div class="flex h-full flex-col items-center justify-end gap-1" title="{_'ui.tax.months.' . $m->month} – {$m->amount|czk}">
+				<div n:class="w-full, rounded-t, bg-indigo-500, !$m->counted ? opacity-30" style="height: {$height}%"></div>
+				<span class="text-[11px] text-zinc-500">{_'ui.tax.months.' . $m->month}</span>
+			</div>
+		{/foreach}
+	</div>
+	{else}
+	<div class="flex flex-wrap items-end justify-between gap-4">
+		<div>
+			<p class="text-sm text-zinc-500">{_'ui.tax.income.title'}</p>
+			<p class="mt-1 tabular-nums whitespace-nowrap text-3xl font-semibold" data-testid="tax-income">{$overview->income|czk}</p>
+			<p class="mt-1 text-xs text-zinc-500">{_'ui.tax.income.hint', ['date' => ($overview->asOf|date)]}</p>
+		</div>
+		<div class="text-right">
+			<p class="text-sm text-zinc-500" title="{_'ui.tax.income.turnover_tooltip'}">{_'ui.tax.income.turnover'}</p>
+			<p class="mt-1 text-lg font-medium tabular-nums whitespace-nowrap" data-testid="tax-turnover">{$overview->turnover|czk}</p>
+			<p n:if="$overview->actualExpenses !== null" class="mt-2 text-sm text-zinc-500" data-testid="tax-actual-expenses" title="{_'ui.tax.income.actual_expenses_hint'}">
+				{_'ui.tax.income.actual_expenses'} <a n:href=":Finance:default year: $overview->year" class="font-medium tabular-nums text-zinc-700 hover:text-indigo-600 dark:text-zinc-300">{$overview->actualExpenses|czk}</a>
+				<span n:if="$overview->result" class="block text-xs">{_'ui.tax.income.actual_vs_flat', ['flat' => ($overview->result->expenses|czk)]}</span>
+			</p>
+		</div>
+	</div>
+
+	<div class="mt-6 grid h-40 grid-cols-12 items-end gap-1.5" role="img" aria-label="{_'ui.tax.income.chart'}" data-testid="income-chart">
+		{foreach $overview->incomeByMonth as $m}
+			{var $height = max(2, (int) round((float) $m->amount / $maxMonth * 100))}
+			<div class="flex h-full flex-col items-center justify-end gap-1" title="{_'ui.tax.months.' . $m->month} – {$m->amount|czk}">
+				<div n:class="w-full, rounded-t, $m->activity === 'main' ? bg-indigo-500, $m->activity === 'side' ? bg-amber-500, $m->activity === 'none' ? 'bg-zinc-300 dark:bg-zinc-700', !$m->counted ? opacity-30"
+					style="height: {$height}%"></div>
+				<span class="text-[11px] text-zinc-500">{_'ui.tax.months.' . $m->month}</span>
+			</div>
+		{/foreach}
+	</div>
+	<p class="mt-2 flex flex-wrap gap-4 text-xs text-zinc-500">
+		<span class="inline-flex items-center gap-1.5"><span class="size-2.5 rounded-sm bg-indigo-500"></span>{_'ui.tax.activity.main'}</span>
+		<span class="inline-flex items-center gap-1.5"><span class="size-2.5 rounded-sm bg-amber-500"></span>{_'ui.tax.activity.side'}</span>
+		<span class="inline-flex items-center gap-1.5"><span class="size-2.5 rounded-sm bg-zinc-300 dark:bg-zinc-700"></span>{_'ui.tax.activity.none'}</span>
+	</p>
+	{/if}
+
+	<div n:if="$overview->limits" class="mt-6 grid gap-4 md:grid-cols-2" data-testid="tax-limits">
+		{foreach $overview->limits as $limit}
+			{var $color = $limit->status === 'exceeded' ? 'bg-rose-500' : (in_array($limit->status, ['near', 'below'], true) ? 'bg-amber-500' : 'bg-emerald-500')}
+			<div class="rounded-lg border border-zinc-200 p-3 dark:border-zinc-800" data-testid="limit-{$limit->code}" data-status="{$limit->status}">
+				<div class="flex items-baseline justify-between gap-2">
+					<p class="text-sm font-medium">{_'ui.tax.limit.' . $limit->code . '.title'}</p>
+					<p class="text-xs text-zinc-500">{$limit->value|czk} / {$limit->limit|czk}</p>
+				</div>
+				<div class="mt-2 h-2 overflow-hidden rounded-full bg-zinc-100 dark:bg-zinc-800">
+					<div class="h-full rounded-full {$color}" style="width: {(int) ceil(min(100, (float) $limit->percent))}%"></div>
+				</div>
+				<p class="mt-1.5 text-xs">
+					{if $limit->direction === 'min'}
+						{if $limit->status === 'reached'}{_'ui.tax.limit.reached'}{else}{_'ui.tax.limit.missing', ['amount' => ($limit->remaining|czk)]}{/if}
+					{elseif $limit->status === 'exceeded'}
+						<span class="font-medium text-rose-600">{_'ui.tax.limit.exceeded'}</span>
+					{else}
+						{_'ui.tax.limit.remaining', ['amount' => ($limit->remaining|czk)]}
+					{/if}
+					<span class="text-zinc-500">· {_'ui.tax.limit.' . $limit->code . '.consequence'}</span>
+				</p>
+				<a n:if="str_starts_with($limit->code, 'vat_') && $limit->status === 'exceeded'" n:href=":Settings:company" class="mt-1 inline-block text-xs text-indigo-600 hover:underline">{_'ui.tax.limit.vat_settings'}</a>
+			</div>
+		{/foreach}
+	</div>
+</section>
+
+{if !$entity}
+{* daňový profil *}
+<section class="card mb-6" x-data="{ edit: {$openProfile ? 'true' : 'false'} }" data-testid="tax-profile">
+	<div class="flex items-center justify-between border-b border-zinc-200 px-4 py-3 dark:border-zinc-800">
+		<h2 class="card-title">{_'ui.tax.profile.title', ['year' => $year]}</h2>
+		<button n:if="$profile" type="button" class="btn btn-sm" x-show="!edit" @click="edit = true" data-testid="profile-edit">{icon('pencil')} {_'ui.common.edit'}</button>
+	</div>
+	{if $profile}
+		<dl class="dl-grid p-4" x-show="!edit" data-testid="profile-summary">
+			<dt>{_'ui.tax.profile.expense_method'}</dt><dd>{_'ui.tax.profile.expense_methods.' . $profile->expenseMethod}</dd>
+			<dt>{_'ui.tax.profile.taxpayer_credit'}</dt><dd>{$profile->applyTaxpayerCredit ? ('ui.common.yes'|translate) : ('ui.common.no'|translate)}</dd>
+			<dt>{_'ui.tax.profile.children'}</dt><dd>{$profile->childrenCount}</dd>
+			<dt>{_'ui.tax.profile.activity'}</dt>
+			<dd>{_'ui.tax.profile.activity_summary', ['main' => count(array_filter($profile->activityMonths, fn($m) => $m === 'main')), 'side' => count(array_filter($profile->activityMonths, fn($m) => $m === 'side'))]}</dd>
+			{if $profile->otherIncomes}
+				<dt>{_'ui.tax.profile.other.title'}</dt>
+				<dd>{foreach $profile->otherIncomes as $o}{$o->label} ({$o->income|czk}){sep}, {/sep}{/foreach}</dd>
+			{/if}
+			{if $profile->mortgageInterest !== '0.00'}<dt>{_'ui.tax.profile.mortgageInterest'}</dt><dd>{$profile->mortgageInterest|czk}</dd>{/if}
+			{if $profile->retirementDps !== '0.00'}<dt>{_'ui.tax.profile.retirementDps'}</dt><dd>{$profile->retirementDps|czk}</dd>{/if}
+			{if $profile->retirementDipLife !== '0.00'}<dt>{_'ui.tax.profile.retirementDipLife'}</dt><dd>{$profile->retirementDipLife|czk}</dd>{/if}
+		</dl>
+	{else}
+		<p class="px-4 pt-4 text-sm text-zinc-500" data-testid="profile-missing">{_'ui.tax.profile.missing'}</p>
+	{/if}
+	{var $form = $presenter['profileForm']}
+	<form n:name="profileForm" class="ajax space-y-6 p-4" novalidate x-show="edit" x-cloak data-testid="profile-form">
+		<div n:if="$form->getOwnErrors()" class="flash flash-error" role="alert">
+			<p n:foreach="$form->getOwnErrors() as $error">{$error}</p>
+		</div>
+		<div class="grid grid-cols-6 gap-4">
+			{include field, control: $form['expenseMethod']}
+			{include field, control: $form['applyTaxpayerCredit']}
+			{include field, control: $form['childrenCount']}
+		</div>
+
+		{* činnost po měsících: čip přepíná hlavní → vedlejší → žádná *}
+		<div x-data="{ months: {json_encode(array_map(fn($i) => $form['activity']['m' . $i]->getValue(), range(1, 12)))} }">
+			<div class="mb-2 flex flex-wrap items-center justify-between gap-2">
+				<p class="label mb-0">{_'ui.tax.profile.activity'}</p>
+				<div class="flex gap-2">
+					<button type="button" class="btn btn-sm" @click="months = months.map(() => 'main')" data-testid="activity-all-main">{_'ui.tax.profile.activity_all_main'}</button>
+					<button type="button" class="btn btn-sm" @click="months = months.map(() => 'side')" data-testid="activity-all-side">{_'ui.tax.profile.activity_all_side'}</button>
+				</div>
+			</div>
+			<div class="grid grid-cols-4 gap-2 sm:grid-cols-6 lg:grid-cols-12">
+				{for $i = 1; $i <= 12; $i++}
+					<button type="button" class="rounded-md border px-2 py-1.5 text-xs font-medium"
+						:class="{ 'border-indigo-500 bg-indigo-50 text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300': months[{$i - 1}] === 'main', 'border-amber-500 bg-amber-50 text-amber-700 dark:bg-amber-950 dark:text-amber-300': months[{$i - 1}] === 'side', 'border-zinc-300 text-zinc-500 dark:border-zinc-700': months[{$i - 1}] === 'none' }"
+						@click="months[{$i - 1}] = { main: 'side', side: 'none', none: 'main' }[months[{$i - 1}]]"
+						data-testid="month-chip-{$i}" :data-state="months[{$i - 1}]">
+						<span class="block">{_'ui.tax.months.' . $i}</span>
+						<span class="block" x-show="months[{$i - 1}] === 'main'">{_'ui.tax.activity.main_short'}</span>
+						<span class="block" x-show="months[{$i - 1}] === 'side'" x-cloak>{_'ui.tax.activity.side_short'}</span>
+						<span class="block" x-show="months[{$i - 1}] === 'none'" x-cloak>{_'ui.tax.activity.none_short'}</span>
+					</button>
+					<input n:name="$form['activity']['m' . $i]" x-model="months[{$i - 1}]">
+				{/for}
+			</div>
+			<p n:foreach="$form['activity']['m1']->getErrors() as $error" class="field-error">{$error}</p>
+			<p class="field-hint">{_'ui.tax.profile.activity_hint'}</p>
+			<div class="mt-3 grid grid-cols-6 gap-4" x-show="months.includes('side')" x-cloak>
+				{include field, control: $form['sideActivityReason']}
+			</div>
+		</div>
+
+		<div class="grid grid-cols-6 gap-4">
+			<h3 class="col-span-6 text-sm font-semibold">{_'ui.tax.profile.deductions'}</h3>
+			{foreach ['mortgageInterest', 'retirementDps', 'retirementDipLife'] as $field}
+				{do $form[$field]->setOption('col', 'third')->setOption('description', $hints[$field])}
+				{include field, control: $form[$field]}
+			{/foreach}
+			{include field, control: $form['mortgageContractBefore2021']}
+		</div>
+
+		<div>
+			<h3 class="mb-2 text-sm font-semibold">{_'ui.tax.profile.other.title'}</h3>
+			<p class="field-hint mb-3">{_'ui.tax.profile.other.hint'}</p>
+			<div class="space-y-3">
+				{foreach $form['otherIncomes']->getContainers() as $row}
+					<div class="grid grid-cols-6 items-end gap-3 rounded-lg border border-zinc-200 p-3 dark:border-zinc-800" data-testid="other-income-row">
+						{foreach ['kind', 'label', 'income', 'expenses', 'withheldTax'] as $field}
+							{do $row[$field]->setOption('col', $field === 'label' ? 'half' : 'third')}
+							{include field, control: $row[$field]}
+						{/foreach}
+						{include field, control: $row['actualToDate']}
+						<div class="col-span-6 text-right">{if isset($row['multiplier_remover'])}<button n:name="$row['multiplier_remover']" class="btn btn-ghost btn-sm text-rose-600">{icon('x')} {_'ui.tax.profile.other.remove'}</button>{/if}</div>
+					</div>
+				{/foreach}
+			</div>
+			<div class="mt-3">
+				{foreach $form['otherIncomes']->getCreateButtons() as $button}
+					<button n:name="$button" class="btn btn-sm" data-testid="other-income-add">{icon('plus')} {_'ui.tax.profile.other.add'}</button>
+				{/foreach}
+			</div>
+		</div>
+
+		<div class="flex justify-end gap-2">
+			<button n:if="$profile" type="button" class="btn" @click="edit = false">{_'ui.common.cancel'}</button>
+			<button n:name="save" class="btn btn-primary" data-testid="profile-save">{icon('check')} {_'ui.tax.profile.save'}</button>
+		</div>
+	</form>
+</section>
+
+{* výsledek *}
+{if $result}
+<section class="mb-6" data-testid="tax-result">
+	<div n:if="$overview->snapshot && $overview->snapshot->outdated" class="flash flash-info mb-4 flex flex-wrap items-center justify-between gap-3" data-testid="snapshot-outdated">
+		<p class="text-sm">{_'ui.tax.snapshot.outdated', ['difference' => ($overview->snapshot->netIncomeDifference|czk), 'current' => ($overview->snapshot->currentNetIncome|czk)]}</p>
+		<a n:href="recalculate!" class="btn btn-sm btn-primary ajax" data-testid="recalculate">{icon('refresh')} {_'ui.tax.snapshot.recalculate'}</a>
+	</div>
+	<div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+		<div class="card card-body sm:col-span-2 lg:col-span-1">
+			<p class="text-sm text-zinc-500">{_'ui.tax.result.net'}</p>
+			<p class="mt-1 tabular-nums whitespace-nowrap text-2xl font-semibold text-emerald-600" data-testid="result-net">{$result->netIncome|czk}</p>
+			<p class="mt-1 text-xs text-zinc-500">{_'ui.tax.result.net_detail', ['monthly' => ($result->netMonthly|czk), 'share' => ($result->netShare|percent), 'burden' => ($result->burdenShare|percent)]}</p>
+		</div>
+		<div class="card card-body">
+			<p class="text-sm text-zinc-500">{(float) $result->tax < 0 ? ('ui.tax.result.tax_bonus'|translate) : ('ui.tax.result.tax'|translate)}</p>
+			<p class="mt-1 tabular-nums whitespace-nowrap text-2xl font-semibold" data-testid="result-tax">{$result->tax|czk}</p>
+			<p class="mt-1 text-xs text-zinc-500">{_'ui.tax.result.tax_detail', ['base' => ($result->taxBase|czk)]}</p>
+		</div>
+		<div class="card card-body">
+			<p class="text-sm text-zinc-500">{_'ui.tax.result.social'}</p>
+			<p class="mt-1 tabular-nums whitespace-nowrap text-2xl font-semibold" data-testid="result-social">{$result->social|czk}</p>
+			<p class="mt-1 text-xs text-zinc-500">{$result->socialParticipation ? ('ui.tax.result.base'|translate: ['base' => ($result->socialBase|czk)]) : ('ui.tax.result.social_none'|translate)}</p>
+		</div>
+		<div class="card card-body">
+			<p class="text-sm text-zinc-500">{_'ui.tax.result.health'}</p>
+			<p class="mt-1 tabular-nums whitespace-nowrap text-2xl font-semibold" data-testid="result-health">{$result->health|czk}</p>
+			<p class="mt-1 text-xs text-zinc-500">{_'ui.tax.result.base', ['base' => ($result->healthBase|czk)]}</p>
+		</div>
+	</div>
+
+	<p n:if="$result->prorated" class="flash flash-info mt-4 text-sm" data-testid="prorated-note">
+		{_'ui.tax.result.prorated', ['months' => $result->months]}
+		{foreach $result->prorated as $code}{_'ui.tax.prorated.' . $code}{sep}, {/sep}{/foreach}.
+	</p>
+
+	<div class="card mt-4 overflow-x-auto">
+		<div class="border-b border-zinc-200 px-4 py-3 dark:border-zinc-800"><h2 class="card-title">{_'ui.tax.result.breakdown'}</h2></div>
+		<table class="table" data-testid="breakdown">
+			<thead>
+				<tr>
+					<th>{_'ui.tax.result.step'}</th>
+					<th>{_'ui.tax.result.formula'}</th>
+					<th class="amount">{_'ui.tax.result.amount'}</th>
+					<th>{_'ui.tax.result.parameters'}</th>
+				</tr>
+			</thead>
+			<tbody>
+				<tr n:foreach="$steps as $step" n:class="in_array($step['code'], ['tax_final', 'social', 'health', 'net_income', 'social_none', 'social_below_threshold'], true) ? font-semibold" data-step="{$step['code']}">
+					<td>{$step['label']}</td>
+					<td class="text-sm text-zinc-500">{$step['formula']}</td>
+					<td class="amount whitespace-nowrap">{$step['amount']|czk}</td>
+					<td class="text-xs">
+						{foreach $step['parameters'] as $key}
+							{var $param = $legalParameters[$key] ?? null}
+							<span class="mr-1 inline-block rounded bg-zinc-100 px-1.5 py-0.5 font-mono dark:bg-zinc-800" title="{$param?->legalRef}">{$key}</span>
+						{/foreach}
+					</td>
+				</tr>
+			</tbody>
+		</table>
+	</div>
+	<p n:if="$overview->snapshot" class="mt-2 text-xs text-zinc-500" data-testid="snapshot-info">
+		{_'ui.tax.snapshot.info', ['date' => ($overview->snapshot->createdAt|dateTime), 'versions' => $overview->snapshot->versions, 'fingerprint' => substr($overview->snapshot->rulesFingerprint, 0, 12)]}
+	</p>
+</section>
+{/if}
+{else}
+{* právnická osoba: informační parametry roku (nic se nepočítá) *}
+<section n:if="$entityInfo" class="card mb-6" data-testid="entity-info">
+	<div class="border-b border-zinc-200 px-4 py-3 dark:border-zinc-800">
+		<h2 class="card-title">{_'ui.tax.entity.info.title'}</h2>
+		<p class="mt-1 text-xs text-zinc-500">{_'ui.tax.entity.info.hint'}</p>
+	</div>
+	<dl class="dl-grid p-4">
+		{foreach $entityInfo as $row}
+			<dt>{$row['label']}</dt>
+			<dd data-testid="entity-info-{$row['code']}" title="{$row['legalRef']}">{$row['value']}</dd>
+		{/foreach}
+	</dl>
+</section>
+{/if}
+
+<p class="text-xs text-zinc-500" data-testid="tax-disclaimer">{icon('shield-check', 'inline size-3.5')} {_($entity ? 'ui.tax.disclaimer_entity' : 'ui.tax.disclaimer')}</p>
+
+{* parametry roku *}
+<dialog id="parameters-dialog" class="dialog max-w-4xl">
+	<div class="flex items-center justify-between border-b border-zinc-200 px-5 py-3 dark:border-zinc-800">
+		<h2 class="card-title">{_'ui.tax.parameters.title', ['year' => $year]}</h2>
+		<button type="button" class="btn btn-ghost btn-sm" data-dialog-close aria-label="{_'ui.common.close'}">{icon('x')}</button>
+	</div>
+	<div class="max-h-[70vh] overflow-auto p-5">
+		{if $yearParameters}
+			<table class="table text-sm" data-testid="parameters-table">
+				<thead><tr><th>{_'ui.tax.parameters.key'}</th><th class="amount">{_'ui.tax.parameters.value'}</th><th>{_'ui.tax.parameters.validity'}</th><th>{_'ui.tax.parameters.source'}</th></tr></thead>
+				<tbody>
+					<tr n:foreach="$yearParameters as $p">
+						<td><span class="font-mono text-xs">{$p->key}</span><br><span class="text-xs text-zinc-500">{_'ui.tax.parameter_names.' . str_replace('.', '_', $p->key)}</span></td>
+						<td class="amount whitespace-nowrap">{if $p->value !== null}{$p->value}{else}{foreach $p->fields as $name => $v}{$name}: {$v}{sep}<br>{/sep}{/foreach}{/if}</td>
+						<td class="whitespace-nowrap text-xs">{$p->validFrom|date} – {if $p->validTo}{$p->validTo|date}{else}{_'ui.tax.parameters.open_ended'}{/if}</td>
+						<td class="text-xs">{$p->legalRef}{if $p->formula}<br><span class="font-mono text-zinc-500">{$p->formula}</span>{/if}{if $p->sourceUrl}<br><a href="{$p->sourceUrl}" target="_blank" rel="noopener noreferrer" class="text-indigo-600 hover:underline">{_'ui.tax.parameters.link'}</a>{/if}</td>
+					</tr>
+				</tbody>
+			</table>
+		{else}
+			<p class="text-sm">{_'ui.tax.missing.title', ['year' => $year]}</p>
+		{/if}
+		<p class="mt-3 text-xs text-zinc-500">{_'ui.tax.parameters.footer'}</p>
+	</div>
+</dialog>
+</div>
+{/block}

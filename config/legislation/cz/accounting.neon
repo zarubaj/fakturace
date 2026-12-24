@@ -1,0 +1,47 @@
+# Kategorie účetních jednotek (zákon č. 563/1991 Sb., § 1b) – jen právnická osoba; Daňový přehled sleduje kritérium
+# obratu z vystavených faktur, aktiva a zaměstnanci jsou jen k informaci. Zařazení: nepřekročení 2 ze 3 kritérií
+# ve 2 po sobě jdoucích obdobích. Hodnoty 2026 platí pro účetní období započatá 1. 1. 2026 a později.
+
+-
+	key: accounting.micro
+	legal_forms: [legal_entity]
+	value:
+		assets: 9000000
+		turnover: 18000000
+		employees: 10
+	valid_from: '2025-01-01'
+	valid_to: '2025-12-31'
+	legal_ref: '§ 1b odst. 2 zákona č. 563/1991 Sb.'
+	source_url: 'https://www.pruvodcepodnikanim.cz/clanek/kategorie-ucetnich-jednotek-a-povinny-audit-v-roce-2026/'
+-
+	key: accounting.micro
+	legal_forms: [legal_entity]
+	value:
+		assets: 11000000
+		turnover: 22000000
+		employees: 10
+	valid_from: '2026-01-01'
+	legal_ref: '§ 1b odst. 2 zákona č. 563/1991 Sb. (limity zvýšené pro období započatá od 1. 1. 2026)'
+	source_url: 'https://www.pruvodcepodnikanim.cz/clanek/kategorie-ucetnich-jednotek-a-povinny-audit-v-roce-2026/'
+-
+	key: accounting.small
+	legal_forms: [legal_entity]
+	value:
+		assets: 100000000
+		turnover: 200000000
+		employees: 50
+	valid_from: '2025-01-01'
+	valid_to: '2025-12-31'
+	legal_ref: '§ 1b odst. 3 zákona č. 563/1991 Sb.'
+	source_url: 'https://www.pruvodcepodnikanim.cz/clanek/kategorie-ucetnich-jednotek-a-povinny-audit-v-roce-2026/'
+-
+	key: accounting.small
+	legal_forms: [legal_entity]
+	value:
+		assets: 120000000
+		turnover: 240000000
+		employees: 50
+	valid_from: '2026-01-01'
+	legal_ref: '§ 1b odst. 3 zákona č. 563/1991 Sb. (limity zvýšené pro období započatá od 1. 1. 2026)'
+	source_url: 'https://www.idoklad.cz/blog/zmena-kategorizace-ucetnich-jednotek-a-navyseni-limitu-pro-audit'
+	note: 'Překročení 2 ze 3 kritérií ve 2 obdobích = střední účetní jednotka (povinný audit)'

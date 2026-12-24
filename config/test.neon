@@ -1,0 +1,33 @@
+# Testy (tests/Toolkit/TestContainer): DB fakturace_test_<vlákno> z migrací, pevný čas, klíče OAuth v tests/temp.
+parameters:
+	# testy volají presentery po HTTP (http://localhost)
+	https: false
+
+services:
+	# ARES z fixtur (tests/Fixtures/ares) místo HTTPS
+	businessRegistry: App\Tests\Toolkit\FixtureBusinessRegistry(%rootDir%/tests/Fixtures/ares)
+	# Registr plátců DPH z fixtur (tests/Fixtures/vat-registry)
+	vatPayerRegistry: App\Tests\Toolkit\FixtureVatPayerRegistry(%rootDir%/tests/Fixtures/vat-registry)
+	# kurzy ČNB pevné (EUR 25, USD 23) místo HTTPS
+	exchangeRates: App\Tests\Toolkit\FixtureExchangeRates
+	clock:
+		type: App\Infrastructure\TravellingClock
+		factory: App\Infrastructure\FixedClock('2026-03-01 12:00:00')
+	# CIMD dokumenty z paměti testu místo HTTPS
+	cimdFetcher: App\Tests\Toolkit\FakeCimdFetcher
+	# e-maily se neodesílají, sbírá je CollectingMailer (MailTest)
+	mailer: App\Infrastructure\Mail\CollectingMailer
+	# klíče OAuth testů (tests/temp/keys, generují se samy)
+	oauthServerFactory: App\Infrastructure\OAuth\OAuthServerFactory(keysDir: %rootDir%/tests/temp/keys)
+
+nettrine.orm:
+	managers:
+		default:
+			defaultCache: Symfony\Component\Cache\Adapter\ArrayAdapter()
+
+assets:
+	baseUrl: 'http://localhost/'
+	mapping:
+		default:
+			manifest: %rootDir%/tests/Toolkit/vite-manifest.json
+			devServer: false

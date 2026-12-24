@@ -1,0 +1,8 @@
+{varType App\Application\Company\UnitDto|null $item}
+{block title}{$item ? $item->code : ('ui.unit.new'|translate)}{/block}
+{block content}
+{include '@tabs.latte'}
+<div class="card card-body max-w-3xl">
+	{include '../@form.latte', form: $presenter['unitForm']}
+</div>
+{/block}

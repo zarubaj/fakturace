@@ -1,0 +1,44 @@
+# Pojistné na veřejné zdravotní pojištění OSVČ (zákon č. 592/1992 Sb.)
+
+-
+	key: health.base_share
+	legal_forms: [individual]
+	value: '0.50'
+	valid_from: '2025-01-01'
+	legal_ref: '§ 3a odst. 2 zákona č. 592/1992 Sb.'
+	source_url: 'https://www.zakonyprolidi.cz/cs/1992-592'
+-
+	key: health.rate
+	legal_forms: [individual]
+	value: '0.135'
+	valid_from: '2025-01-01'
+	legal_ref: '§ 2 zákona č. 592/1992 Sb.'
+	source_url: 'https://www.zakonyprolidi.cz/cs/1992-592'
+-
+	key: health.min_base_main
+	legal_forms: [individual]
+	formula: 'avg_wage * 0.5'
+	round: none
+	published: '23278.50'
+	valid_from: '2025-01-01'
+	valid_to: '2025-12-31'
+	legal_ref: '§ 3a odst. 3 zákona č. 592/1992 Sb. (50 % průměrné mzdy měsíčně); vedlejší činnost minimum nemá'
+	source_url: 'https://blog.lerika.eu/2025/12/01/zdravotni-a-duchodove-pojisteni-pro-rok-2026-u-osvc/'
+-
+	key: health.min_base_main
+	legal_forms: [individual]
+	formula: 'avg_wage * 0.5'
+	round: none
+	published: '24483.50'
+	valid_from: '2026-01-01'
+	legal_ref: '§ 3a odst. 3 zákona č. 592/1992 Sb. (50 % průměrné mzdy měsíčně); vedlejší činnost minimum nemá'
+	source_url: 'https://www.vzp.cz/o-nas/tiskove-centrum/otazky-tydne/platby-zdravotniho-pojisteni-v-roce-2026'
+-
+	key: rounding.health
+	legal_forms: [individual]
+	value:
+		mode: ceil
+		step: 1
+	valid_from: '2025-01-01'
+	legal_ref: '§ 4 zákona č. 592/1992 Sb. (pojistné na celé Kč nahoru)'
+	source_url: 'https://www.zakonyprolidi.cz/cs/1992-592'

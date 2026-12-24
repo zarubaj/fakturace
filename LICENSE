@@ -1,0 +1,37 @@
+UPOZORNĚNÍ – VÝVOJOVÁ VERZE
+
+Tento software je ve vývoji a je poskytován „tak, jak je“, bez jakékoli záruky. Může obsahovat chyby,
+měnit se bez předchozího upozornění a není určen k nasazení, na kterém závisí vaše účetnictví nebo
+daňové povinnosti. Autoři nenesou odpovědnost za žádné škody ani jiné následky jeho použití, zejména
+za správnost vystavených dokladů, evidovaných plateb, párování bankovních pohybů a orientačních výpočtů
+daně a pojistného. Za údaje předané úřadům, obchodním partnerům a bankám odpovídá vždy uživatel.
+
+NOTICE – DEVELOPMENT VERSION
+
+This software is under development and is provided "as is", without warranty of any kind. It may contain
+errors and change without notice, and it is not intended for use on which your accounting or tax
+obligations depend. The authors accept no liability for any damages or other consequences of its use.
+
+----------------------------------------------------------------------------------------------------
+
+MIT License
+
+Copyright (c) 2026 Jan Záruba
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.

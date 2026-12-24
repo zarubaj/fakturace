@@ -1,0 +1,14 @@
+{
+	"name": "fakturace-e2e",
+	"private": true,
+	"type": "module",
+	"scripts": {
+		"test": "playwright test"
+	},
+	"devDependencies": {
+		"@playwright/test": "1.66.1",
+		"@types/node": "^24.0.0",
+		"pdfjs-dist": "^6.5.438",
+		"typescript": "^7.1.2"
+	}
+}

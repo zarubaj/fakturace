@@ -1,0 +1,21 @@
+{layout '../@auth.latte'}
+{block title}{_'ui.oauth.title'}{/block}
+{block content}
+{ifset $error}
+	<h1 class="page-title mb-2">{_'ui.oauth.error_title'}</h1>
+	<p class="text-sm text-zinc-600" data-testid="oauth-error"><code>{$error}</code>{if $errorDetail} – {$errorDetail}{/if}</p>
+{elseifset $app}
+	<h1 class="page-title mb-1">{_'ui.oauth.title'}</h1>
+	<p class="mb-5 text-sm text-zinc-500">{_'ui.oauth.intro'}</p>
+	<div class="mb-5 rounded-md border border-zinc-200 p-4 dark:border-zinc-800">
+		<p class="font-semibold" data-testid="oauth-app-name">{$app['name']}</p>
+		<p n:if="$app['host']" class="text-xs text-zinc-500">{_'ui.oauth.source', ['host' => $app['host']]}</p>
+		<p n:if="!$app['host']" class="text-xs text-zinc-500">{_'ui.oauth.registered'}</p>
+	</div>
+	<h2 class="mb-2 text-sm font-medium">{_'ui.oauth.requested_scopes'}</h2>
+	<ul class="mb-5 space-y-1 text-sm" data-testid="oauth-scopes">
+		<li n:foreach="$app['scopes'] as $scope" class="flex items-center gap-2">{icon('check', 'size-4 text-emerald-600')} {_'ui.oauth.scopes.' . $scope}</li>
+	</ul>
+	{include '../@form.latte', form: $presenter['consentForm']}
+{/ifset}
+{/block}

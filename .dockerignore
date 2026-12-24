@@ -1,0 +1,13 @@
+.git
+.idea
+.junie
+node_modules
+vendor
+var
+www/build
+tests
+docs
+docker-compose.yml
+config/local.neon
+config/keys
+*.md

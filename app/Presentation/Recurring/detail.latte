@@ -1,0 +1,68 @@
+{import '../@invoiceBadges.latte'}
+{varType App\Application\Recurring\RecurringDocumentDto $item}
+{varType App\Application\Recurring\RecurringPeriodDto[] $preview}
+{varType App\Application\Invoice\InvoiceListItemDto[] $documents}
+{block title}{$item->name}{/block}
+{block content}
+<div class="mb-6 flex flex-wrap items-start justify-between gap-3">
+	<div class="flex items-center gap-3">
+		<a n:href="default" class="btn btn-ghost" aria-label="{_'ui.common.back'}">{icon('arrow-left')}</a>
+		<div>
+			<h1 class="page-title" data-testid="recurring-name">{$item->name}</h1>
+			<p class="mt-1 flex flex-wrap items-center gap-2 text-sm text-zinc-500">
+				{if $item->finished}<span class="badge badge-draft">{_'ui.recurring.status.finished'}</span>
+				{elseif !$item->active}<span class="badge badge-cancelled" data-testid="recurring-paused">{_'ui.recurring.status.paused'}</span>
+				{else}<span class="badge badge-paid">{_'ui.recurring.status.active'}</span>{/if}
+				{_'ui.recurring.output.' . $item->outputType} · {include interval, t: $item} · {$item->contactName}
+			</p>
+		</div>
+	</div>
+	<div class="flex flex-wrap gap-2">
+		<a n:href="edit $item->id" class="btn">{icon('pencil')} {_'ui.common.edit'}</a>
+		{if !$item->finished}
+			<a n:href="issueNow!" class="btn btn-primary" data-confirm="{_'ui.recurring.issue_now_confirm', ['from' => ($item->nextPeriodFrom|date), 'to' => ($item->nextPeriodTo|date)]}" data-testid="recurring-issue-now">{icon('send')} {_'ui.recurring.issue_now'}</a>
+			<a n:href="skip!" class="btn" data-confirm="{_'ui.recurring.skip_confirm', ['from' => ($item->nextPeriodFrom|date)]}" data-testid="recurring-skip">{icon('chevron-right')} {_'ui.recurring.skip'}</a>
+			{if $item->active}<a n:href="pause!" class="btn" data-testid="recurring-pause">{_'ui.recurring.pause'}</a>{else}<a n:href="resume!" class="btn" data-testid="recurring-resume">{_'ui.recurring.resume'}</a>{/if}
+		{/if}
+		<a n:href="delete!" class="btn btn-ghost text-rose-600" data-confirm="{_'ui.recurring.delete_confirm'}" data-testid="recurring-delete">{icon('trash')}</a>
+	</div>
+</div>
+<div n:if="$item->lastError" class="flash flash-error mb-4" data-testid="recurring-error">{_'ui.recurring.last_error'} {_('errors.' . $item->lastError), $item->lastErrorParams}</div>
+
+<div class="grid gap-6 lg:grid-cols-3">
+	<div class="space-y-6 lg:col-span-2">
+		<section class="card">
+			<div class="border-b border-zinc-200 px-4 py-3 dark:border-zinc-800"><h2 class="card-title">{_'ui.recurring.preview'}</h2></div>
+			{if $preview}
+				<table class="table" data-testid="recurring-preview">
+					<thead><tr><th>{_'ui.invoice.edit.period'}</th><th>{_'ui.recurring.issue_on'}</th><th>{_'ui.recurring.first_item'}</th></tr></thead>
+					<tbody><tr n:foreach="$preview as $p"><td>{$p->periodFrom|date} – {$p->periodTo|date}</td><td>{$p->issueOn|date}</td><td>{$p->firstItem}</td></tr></tbody>
+				</table>
+			{else}
+				<p class="px-4 py-6 text-sm text-zinc-500">{_'ui.recurring.preview_empty'}</p>
+			{/if}
+		</section>
+		<section class="card">
+			<div class="border-b border-zinc-200 px-4 py-3 dark:border-zinc-800"><h2 class="card-title">{_'ui.recurring.documents'}</h2></div>
+			{if $documents}{include invoiceTable, invoices: $documents}{else}<p class="px-4 py-6 text-sm text-zinc-500">{_'ui.recurring.documents_empty'}</p>{/if}
+		</section>
+	</div>
+	<aside class="card card-body space-y-1 text-sm">
+		<dl class="grid grid-cols-2 gap-x-3 gap-y-2">
+			<dt class="text-zinc-500">{_'ui.recurring.next_issue'}</dt><dd data-testid="recurring-next">{if $item->nextIssueOn}{$item->nextIssueOn|date}{else}—{/if}</dd>
+			<dt class="text-zinc-500">{_'ui.recurring.next_period'}</dt><dd>{if $item->nextPeriodFrom}{$item->nextPeriodFrom|date} – {$item->nextPeriodTo|date}{else}—{/if}</dd>
+			<dt class="text-zinc-500">{_'ui.recurring.form.starts_on'}</dt><dd>{$item->startsOn|date}</dd>
+			<dt class="text-zinc-500">{_'ui.recurring.form.ends_on'}</dt><dd>{if $item->endsOn}{$item->endsOn|date}{elseif $item->maxOccurrences}{_'ui.recurring.after_count', ['count' => $item->maxOccurrences]}{else}{_'ui.recurring.no_end'}{/if}</dd>
+			<dt class="text-zinc-500">{_'ui.recurring.form.timing'}</dt><dd>{_($item->billInArrears ? 'ui.recurring.timing.arrears' : 'ui.recurring.timing.advance')}{if $item->issueOffsetDays} ({_'ui.recurring.offset_days', ['count' => $item->issueOffsetDays]}){/if}</dd>
+			<dt class="text-zinc-500">{_'ui.recurring.form.issue_mode'}</dt><dd>{_'ui.recurring.mode.' . $item->issueMode}</dd>
+			<dt class="text-zinc-500">{_'ui.recurring.occurrences'}</dt><dd>{$item->occurrences}</dd>
+			<dt class="text-zinc-500">{_'ui.invoice.total'}</dt><dd>{$item->total|money: $item->currency}</dd>
+		</dl>
+	</aside>
+</div>
+{/block}
+
+{define interval, App\Application\Recurring\RecurringDocumentDto $t}
+	{var $months = $t->intervalUnit === 'year' ? $t->intervalCount * 12 : $t->intervalCount}
+	{if in_array($months, [1, 3, 6, 12, 24], true)}{_('ui.recurring.interval.' . $months)}{else}{_'ui.recurring.every', ['count' => $t->intervalCount, 'unit' => (('ui.recurring.unit.' . $t->intervalUnit)|translate)]}{/if}
+{/define}

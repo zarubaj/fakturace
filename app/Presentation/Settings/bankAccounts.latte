@@ -1,0 +1,33 @@
+{varType App\Application\Company\BankAccountDto[] $items}
+{block title}{_'ui.settings.tabs.bank_accounts'}{/block}
+{block content}
+{include '@tabs.latte'}
+<div class="mb-4 flex justify-end"><a n:href="bankAccount" class="btn btn-primary">{icon('plus')} {_'ui.bank_account.new'}</a></div>
+<div class="card">
+	{if $items}
+	<table class="table">
+		<thead><tr><th>{_'ui.bank_account.name'}</th><th>{_'ui.bank_account.account_number'}</th><th>{_'ui.bank_account.iban'}</th><th></th></tr></thead>
+		<tbody>
+			<tr n:foreach="$items as $item" n:class="!$item->active ? text-zinc-400">
+				<td class="font-medium"><a n:href="bankAccount $item->id" class="hover:text-indigo-600">{$item->name}</a>
+					<span n:if="$item->isDefault" class="badge badge-paid ml-2">{_'ui.common.default'}</span>
+					<span n:if="!$item->active" class="badge badge-draft ml-2">{_'ui.common.inactive'}</span>
+					<span n:if="$item->type === 'cash'" class="badge ml-2">{_'ui.bank_account.types.cash'}</span>
+					<span n:if="$item->currency !== 'CZK'" class="badge ml-2">{$item->currency}</span>
+					<span n:if="$item->pairingEnabled" class="badge badge-unpaid ml-2" title="{_'ui.bank_account.pairing_enabled_hint'}">{_'ui.bank_account.pairing_badge'}</span></td>
+				<td>{$item->formatted()}</td>
+				<td class="text-zinc-500">{$item->iban}</td>
+				<td class="text-right"><a n:href="bankAccount $item->id" class="btn btn-ghost btn-sm" aria-label="{_'ui.common.edit'}">{icon('pencil')}</a></td>
+			</tr>
+		</tbody>
+	</table>
+	{else}
+	<div class="empty-state">{icon('banknote', 'size-8 text-zinc-300')}<p>{_'ui.bank_account.empty'}</p>
+		<a n:href="bankAccount" class="btn btn-primary">{icon('plus')} {_'ui.bank_account.new'}</a></div>
+	{/if}
+</div>
+<div class="card card-body mt-6 max-w-3xl" data-testid="bank-settings">
+	<h2 class="card-title mb-3">{_'ui.bank_account.matching'}</h2>
+	{include '../@form.latte', form: $presenter['bankSettingsForm']}
+</div>
+{/block}

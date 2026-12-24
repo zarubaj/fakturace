@@ -1,0 +1,49 @@
+{varType App\Application\Finance\CashJournalDto $journal}
+{varType App\Application\Company\CompanyDto $company}
+{varType string|null $categoryName}
+{var $t = $journal->totals}
+<style>
+	body { font-size: 8pt; color: #18181b; }
+	h1 { font-size: 13pt; margin: 0 0 2mm; }
+	p.meta { color: #52525b; margin: 0 0 4mm; }
+	table { width: 100%; border-collapse: collapse; }
+	th { text-align: left; border-bottom: 0.4mm solid #18181b; padding: 1mm; font-size: 7pt; }
+	td { border-bottom: 0.1mm solid #d4d4d8; padding: 1mm; vertical-align: top; }
+	.num { text-align: right; white-space: nowrap; }
+	tr.todo td { background: #fef3c7; }
+	tfoot td { font-weight: bold; border-top: 0.4mm solid #18181b; border-bottom: none; }
+</style>
+<h1>{_'ui.finance.journal.title'} {$journal->from|date} – {$journal->to|date}</h1>
+<p class="meta">{$company->name}{if $company->ico}, {_'ui.invoice.ico'} {$company->ico}{/if}{if $categoryName} · {_'ui.invoice.form.category'}: {$categoryName}{/if}</p>
+<table>
+	<thead>
+		<tr>
+			<th>{_'ui.finance.journal.date'}</th><th>{_'ui.finance.journal.document'}</th><th>{_'ui.bank.detail.party'}</th><th>{_'ui.invoice.form.category'}</th>
+			<th class="num">{_'ui.finance.journal.income_taxable'}</th><th class="num">{_'ui.finance.journal.income_non_taxable'}</th>
+			<th class="num">{_'ui.finance.journal.expense_taxable'}</th><th class="num">{_'ui.finance.journal.expense_non_taxable'}</th>
+			<th class="num">{_'ui.finance.journal.transfer'}</th>
+		</tr>
+	</thead>
+	<tbody>
+		<tr n:foreach="$journal->rows as $r" n:class="$r->kind === 'uncategorized' ? todo">
+			<td>{$r->date|date}</td>
+			<td>{$r->documentNumber ?? ''}{if $r->supplierNumber}<br>{$r->supplierNumber}{/if}</td>
+			<td>{$r->counterparty}{if $r->description}<br>{$r->description}{/if}</td>
+			<td>{if $r->kind === 'uncategorized'}{_'ui.finance.journal.to_categorize'}{else}{$r->categoryName}{/if}</td>
+			<td class="num">{if $r->incomeTaxable !== '0.00'}{$r->incomeTaxable|money: 'CZK'}{/if}</td>
+			<td class="num">{if $r->incomeNonTaxable !== '0.00'}{$r->incomeNonTaxable|money: 'CZK'}{/if}</td>
+			<td class="num">{if $r->expenseTaxable !== '0.00'}{$r->expenseTaxable|money: 'CZK'}{/if}</td>
+			<td class="num">{if $r->expenseNonTaxable !== '0.00'}{$r->expenseNonTaxable|money: 'CZK'}{/if}</td>
+			<td class="num">{if $r->transfer !== '0.00'}{$r->transfer|money: 'CZK'}{elseif $r->kind === 'uncategorized'}{($r->direction === 'income' ? $r->amount : '-' . $r->amount)|money: 'CZK'}{/if}</td>
+		</tr>
+	</tbody>
+	<tfoot>
+		<tr>
+			<td colspan="4">{_'ui.finance.journal.total'}</td>
+			<td class="num">{$t->incomeTaxable|money: 'CZK'}</td><td class="num">{$t->incomeNonTaxable|money: 'CZK'}</td>
+			<td class="num">{$t->expenseTaxable|money: 'CZK'}</td><td class="num">{$t->expenseNonTaxable|money: 'CZK'}</td>
+			<td class="num">{$t->transfer|money: 'CZK'}</td>
+		</tr>
+	</tfoot>
+</table>
+<p class="meta" style="margin-top: 4mm">{_'ui.finance.result'}: {$t->taxableResult|money: 'CZK'}{if $t->uncategorizedCount > 0} · {_'ui.finance.journal.uncategorized_note', ['count' => $t->uncategorizedCount]}{/if}</p>

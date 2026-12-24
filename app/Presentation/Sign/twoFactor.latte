@@ -1,0 +1,8 @@
+{layout '../@auth.latte'}
+{block title}{_'ui.sign.title_two_factor'}{/block}
+{block content}
+<h1 class="page-title mb-2">{_'ui.sign.title_two_factor'}</h1>
+<p class="mb-6 text-sm text-zinc-500">{_'ui.sign.two_factor_text'}</p>
+{include '../@form.latte' form: twoFactorForm}
+<p class="mt-6 text-sm text-zinc-500"><a n:href="in" class="font-medium text-indigo-600 hover:underline">{_'ui.sign.two_factor_back'}</a></p>
+{/block}

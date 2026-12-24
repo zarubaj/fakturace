@@ -1,0 +1,32 @@
+{varType App\Application\NumberSeries\NumberSeriesDto|null $item}
+{block title}{$item ? $item->code : ('ui.number_series.new'|translate)}{/block}
+{block content}
+{include '@tabs.latte'}
+<div class="grid gap-6 lg:grid-cols-3">
+	<div class="card card-body lg:col-span-2">
+		<h2 class="card-title mb-4">{$item ? $item->name : ('ui.number_series.new'|translate)}</h2>
+		{include '../@form.latte', form: $presenter['seriesForm']}
+	</div>
+	{if $item}
+	<div class="space-y-6">
+		<section class="card card-body">
+			<h2 class="card-title mb-2">{_'ui.number_series.next_number'}</h2>
+			<p class="font-mono text-lg" data-testid="series-next">{$item->nextNumber ?? '—'}</p>
+			<h3 class="mt-4 mb-1 text-xs font-medium tracking-wide text-zinc-500 uppercase">{_'ui.number_series.counters'}</h3>
+			<dl class="dl-grid">
+				{foreach $item->counters as $counter}<dt>{$counter->periodKey}</dt><dd>{$counter->lastNumber}</dd>{/foreach}
+			</dl>
+			<p n:if="!$item->counters" class="text-sm text-zinc-500">{_'ui.number_series.no_counters'}</p>
+		</section>
+		<section class="card card-body">
+			<h2 class="card-title mb-1">{_'ui.number_series.continue_title'}</h2>
+			<p class="mb-4 text-xs text-zinc-500">{_'ui.number_series.continue_hint'}</p>
+			{include '../@form.latte', form: $presenter['lastNumberForm']}
+		</section>
+		<section n:if="!$item->hasNumbers" class="card card-body">
+			<a n:href="deleteSeries! $item->id" class="btn btn-ghost text-rose-600" data-confirm="{_'ui.number_series.delete_confirm'}">{icon('trash')} {_'ui.number_series.delete'}</a>
+		</section>
+	</div>
+	{/if}
+</div>
+{/block}

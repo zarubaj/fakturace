@@ -1,0 +1,32 @@
+# Produkční Docker image (APP_CONFIG=config/docker.neon): vše z proměnných prostředí kontejneru, žádný local.neon.
+# Proměnné a výchozí hodnoty: docker/docker-compose.production.example.yml, návod docs/tech/nasazeni.md.
+
+nettrine.dbal:
+	connections:
+		default:
+			# port 3306 (jiný port: přimontovaný config/local.neon)
+			host: %env.DB_HOST%
+			dbname: %env.DB_NAME%
+			user: %env.DB_USER%
+			password: %env.DB_PASSWORD%
+
+http:
+	# reverzní proxy (Traefik, nginx): rozsah IP, ze kterého se věří X-Forwarded-* (jinak odkazy na http://)
+	proxy: %env.TRUSTED_PROXIES%
+
+session:
+	savePath: %rootDir%/var/sessions
+
+# PDF a soubory v perzistentním svazku; klíče OAuth v perzistentním svazku config/keys
+parameters:
+	storageDir: %rootDir%/var/storage
+
+# APP_HTTPS=0 vypne přesměrování na HTTPS (provoz bez TLS, nedoporučeno; nenastavená = zapnuto);
+# REGISTRATION_ENABLED=0 vypne veřejnou registraci (nenastavená = zapnutá);
+# OUTBOUND_ALLOWED_NETWORKS = privátní sítě (CIDR, čárkami), kam smí SMTP / CIMD (např. interní SMTP relay);
+# APP_HOST = doména aplikace (víc čárkami), jiná hlavička Host → 421; prázdné = nekontroluje se (nedoporučeno)
+services:
+	allowedHosts: App\Infrastructure\Network\AllowedHosts::fromEnv(::getenv('APP_HOST'))
+	router: App\Presentation\Router\HttpsRouter(App\Presentation\Router\RouterFactory::create(), App\Presentation\Router\HttpsRouter::requiredFromEnv(::getenv('APP_HTTPS')), @allowedHosts)
+	registrationSettings: App\Presentation\Sign\RegistrationSettings::fromEnv(::getenv('REGISTRATION_ENABLED'))
+	outboundGuard: App\Infrastructure\Network\OutboundGuard(::getenv('OUTBOUND_ALLOWED_NETWORKS'))

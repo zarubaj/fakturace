@@ -1,0 +1,23 @@
+# Vývojová konfigurace (Docker): zkopírovat na config/local.neon (necommitovat).
+includes:
+	- dev.neon
+
+nettrine.dbal:
+	connections:
+		default:
+			host: mysql
+			port: 3306
+			dbname: fakturace
+			user: fakturace
+			password: fakturace
+
+
+# za Traefikem: Nette věří hlavičkám X-Forwarded-* jen ze sítě traefik – rozsah zjistí
+# docker network inspect traefik --format '{{(index .IPAM.Config 0).Subnet}}'
+http:
+	proxy: 172.18.0.0/16
+	# make assets-dev: CSP musí povolit Vite dev server (skripty, styly a HMR websocket), adresa = VITE_ORIGIN
+	# csp:
+	# 	script-src: [self, unsafe-eval, 'https://fakturace-vite.dev.example.cz']
+	# 	style-src: [self, unsafe-inline, 'https://fakturace-vite.dev.example.cz']
+	# 	connect-src: [self, 'https://fakturace-vite.dev.example.cz', 'wss://fakturace-vite.dev.example.cz']

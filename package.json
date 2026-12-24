@@ -1,0 +1,30 @@
+{
+	"name": "fakturace",
+	"private": true,
+	"author": "Jan Záruba <info@jzaruba.cz>",
+	"repository": "github:zarubaj/fakturace",
+	"type": "module",
+	"scripts": {
+		"dev": "vite",
+		"build": "tsc --noEmit && vite build",
+		"lint": "eslint assets"
+	},
+	"dependencies": {
+		"@fontsource-variable/inter": "^5.3.0",
+		"alpinejs": "^3.17.5",
+		"jodit": "^4.19.9",
+		"naja": "^3.3.3",
+		"nette-forms": "^3.5.4"
+	},
+	"devDependencies": {
+		"@nette/eslint-plugin": "^0.4.0",
+		"@nette/vite-plugin": "^1.1.0",
+		"@tailwindcss/vite": "^4.3.5",
+		"@types/alpinejs": "^3.17.0",
+		"eslint": "^10.14.0",
+		"tailwindcss": "^4.3.5",
+		"typescript": "^6.0.3",
+		"typescript-eslint": "^8.72.1",
+		"vite": "^8.3.6"
+	}
+}

@@ -1,0 +1,211 @@
+{import '../@invoiceBadges.latte'}
+{varType App\Application\Expense\ReceivedDocumentDto $document}
+{varType App\Application\Shared\AuditEntryDto[] $audit}
+{varType string|null $qrSvg}
+{varType App\Application\Expense\SupplierVatCheckDto|null $supplierCheck}
+{varType string $vatStatus}
+{var $d = $document}
+{var $c = $d->currency}
+{block title}{$d->number ?? ('ui.expense.status.draft'|translate)}{/block}
+{block content}
+<div class="mb-6 flex flex-wrap items-start justify-between gap-3">
+	<div class="flex items-center gap-3">
+		<a n:href="default" class="btn btn-ghost" aria-label="{_'ui.common.back'}">{icon('arrow-left')}</a>
+		<div>
+			<h1 class="page-title" data-testid="received-number">{_'ui.expense.types.' . $d->type} {$d->number ?? ('ui.expense.status.draft_lower'|translate)}</h1>
+			<p class="mt-1 flex flex-wrap items-center gap-2" data-testid="received-badges">
+				{if $d->status === 'draft'}<span class="badge badge-draft">{_'ui.expense.status.draft'}</span>
+				{else}{include invoiceBadges, status: $d->status, paymentStatus: $d->paymentStatus, overdue: $d->overdue}{/if}
+				<span n:if="!$d->effectiveTaxDeductible" class="badge badge-draft">{_'ui.expense.non_deductible'}</span>
+			</p>
+		</div>
+	</div>
+	<div class="flex flex-wrap gap-2">
+		{if $d->status !== 'cancelled'}
+			<a n:href="edit $d->id" class="btn" data-testid="edit-received">{icon('pencil')} {_'ui.common.edit'}</a>
+		{/if}
+		{if $d->status === 'draft'}
+			<a n:href="delete!" class="btn btn-ghost text-rose-600" data-confirm="{_'ui.expense.delete_confirm'}">{icon('trash')} {_'ui.common.delete'}</a>
+			<a n:href="record!" class="btn btn-primary" data-testid="record-button">{icon('check')} {_'ui.expense.record'}</a>
+		{elseif $d->status === 'issued'}
+			<button type="button" class="btn btn-primary" data-dialog-open="payment-dialog" data-testid="add-payment">{icon('plus')} {_'ui.expense.add_payment'}</button>
+			<div class="relative" x-data="{ open: false }" @click.outside="open = false">
+				<button type="button" class="btn" @click="open = !open" :aria-expanded="open" data-testid="more-actions">{icon('ellipsis')} {_'ui.invoice.detail.more'} {icon('chevron-down')}</button>
+				<div x-show="open" x-cloak class="card absolute right-0 z-40 mt-1 w-64 p-1">
+					<button type="button" class="nav-link w-full text-rose-600" @click="open = false; document.getElementById('cancel-dialog').showModal()" data-testid="cancel-button">{icon('ban')} {_'ui.expense.cancel'}</button>
+					<a n:if="!$d->payments" n:href="delete!" class="nav-link text-rose-600" data-confirm="{_'ui.expense.delete_confirm'}" data-testid="delete-button">{icon('trash')} {_'ui.common.delete'}</a>
+				</div>
+			</div>
+		{/if}
+	</div>
+</div>
+
+<div n:if="$d->status === 'draft'" class="flash flash-info mb-4" data-testid="draft-hint">{_'ui.expense.detail.draft_hint'}</div>
+<div n:if="$d->status === 'cancelled'" class="flash flash-warning mb-4">{_'ui.invoice.detail.cancelled_info', ['date' => ($d->cancelledAt|dateTime), 'reason' => $d->cancelledReason]}</div>
+<div n:if="$d->declaredTotalDifference !== null" class="flash flash-warning mb-4" data-testid="declared-difference">
+	{icon('alert-triangle', 'size-4 inline')} {_'ui.expense.detail.declared_difference', ['declared' => ($d->declaredTotal|money: $c), 'difference' => ($d->declaredTotalDifference|money: $c)]}
+</div>
+
+{if $supplierCheck}
+	<div n:foreach="$supplierCheck->warnings as $w" class="flash flash-error mb-4" data-testid="supplier-vat-warning">{_'ui.expense.vat_check.' . $w, [since => ($supplierCheck->unreliableSince ? ($supplierCheck->unreliableSince|date) : '')]}</div>
+{/if}
+<div n:if="$d->reverseCharge && $vatStatus === 'none'" class="flash flash-warning mb-4" data-testid="identified-registration-hint">{_'ui.expense.vat_check.registration_duty'}</div>
+<div n:if="$d->reverseCharge && $vatStatus !== 'none'" class="flash flash-info mb-4" data-testid="reverse-charge-info">{_'ui.expense.vat_check.reverse_charge.' . $vatStatus, [vat => ($d->vatTotal|money: $c)]}</div>
+
+<div n:if="!$d->attachments && $d->type === 'invoice'" class="flash flash-info mb-4" data-testid="no-original">{icon('paperclip', 'size-4 inline')} {_'ui.expense.detail.no_original'}</div>
+
+<div class="grid gap-6 lg:grid-cols-3">
+	<div class="space-y-6 lg:col-span-2">
+		{var $primary = $d->primaryAttachment()}
+		<section n:if="$primary && $primary->isPreviewable()" class="card overflow-hidden" data-testid="attachment-preview">
+			{if $primary->isImage()}
+				<img n:attr="src: $presenter->link('attachment', ['id' => $d->id, 'attachmentId' => $primary->id])" alt="{$primary->filename}" class="mx-auto max-h-[70vh] w-auto">
+			{else}
+				<iframe n:attr="src: $presenter->link('attachment', ['id' => $d->id, 'attachmentId' => $primary->id])" title="{$primary->filename}" class="h-[70vh] w-full bg-zinc-100"></iframe>
+			{/if}
+		</section>
+
+		<section class="card card-body">
+			<h2 class="mb-2 text-xs font-medium tracking-wide text-zinc-500 uppercase">{_'ui.expense.supplier'}</h2>
+			<p class="font-semibold" data-testid="received-supplier">{$d->supplier->name ?: '—'}</p>
+			{var $address = trim(($d->supplier->street ? $d->supplier->street . ', ' : '') . $d->supplier->zip . ' ' . $d->supplier->city, ', ')}
+			<p class="text-sm text-zinc-600 dark:text-zinc-400">
+				{implode(' · ', array_filter([$address, $d->supplier->ico ? ('ui.invoice.ico'|translate) . ': ' . $d->supplier->ico : null, $d->supplier->dic ? ('ui.invoice.dic'|translate) . ': ' . $d->supplier->dic : null]))}
+			</p>
+			<a n:if="$d->contactId" n:href=":Contact:edit $d->contactId" class="mt-2 inline-block text-xs text-indigo-600 hover:underline">{_'ui.invoice.detail.open_contact'}</a>
+		</section>
+
+		<section class="card">
+			<div class="overflow-x-auto">
+				<table class="table" data-testid="received-items">
+					<thead>
+						<tr>
+							<th>{_'ui.invoice.item.name'}</th>
+							<th class="amount">{_'ui.invoice.item.quantity'}</th>
+							<th class="amount">{_'ui.expense.base'}</th>
+							<th class="amount">{_'ui.expense.vat_rate'}</th>
+							<th class="amount">{_'ui.expense.vat'}</th>
+							<th class="amount">{_'ui.expense.total_with_vat'}</th>
+						</tr>
+					</thead>
+					<tbody>
+						<tr n:foreach="$d->items as $item">
+							<td>{$item->name}<span n:if="$item->categoryName" class="block text-xs text-zinc-500" data-testid="item-category">{$item->categoryName}</span></td>
+							<td class="amount">{$item->quantity|quantity} {$item->unit !== '-' ? $item->unit}</td>
+							<td class="amount">{$item->lineTotal|money: $c}</td>
+							<td class="amount">{if $item->vatRate !== null}{$item->vatRate|percent}{else}<span class="text-zinc-400">{_'ui.expense.vat_none'}</span>{/if}</td>
+							<td class="amount">{if $item->vatAmount !== null}{$item->vatAmount|money: $c}{else}—{/if}</td>
+							<td class="amount">{$item->lineTotalWithVat|money: $c}</td>
+						</tr>
+					</tbody>
+				</table>
+			</div>
+			<div class="flex flex-wrap justify-between gap-6 p-4 text-sm">
+				<table n:if="$d->vatSummary" class="self-start text-xs text-zinc-500" data-testid="vat-summary">
+					<tr><th class="pr-4 text-left font-medium">{_'ui.expense.vat_rate'}</th><th class="pr-4 text-right font-medium">{_'ui.expense.base'}</th><th class="text-right font-medium">{_'ui.expense.vat'}</th></tr>
+					<tr n:foreach="$d->vatSummary as $line"><td class="pr-4">{$line->vatRate} %</td><td class="amount pr-4">{$line->base|money: $c}</td><td class="amount">{$line->vat|money: $c}</td></tr>
+				</table>
+				<dl class="ml-auto min-w-64 space-y-1">
+					<div class="flex justify-between"><dt class="text-zinc-500">{_'ui.expense.subtotal'}</dt><dd class="amount">{$d->subtotal|money: $c}</dd></div>
+					<div class="flex justify-between"><dt class="text-zinc-500">{_'ui.expense.vat'}</dt><dd class="amount">{$d->vatTotal|money: $c}</dd></div>
+					<div n:if="$d->roundingAdjustment !== '0.00'" class="flex justify-between"><dt class="text-zinc-500">{_'ui.invoice.rounding'}</dt><dd class="amount">{$d->roundingAdjustment|money: $c}</dd></div>
+					<div class="flex justify-between border-t border-zinc-200 pt-2 text-base font-semibold dark:border-zinc-800"><dt>{_'ui.expense.total_with_vat'}</dt><dd class="amount" data-testid="received-total">{$d->total|money: $c}</dd></div>
+					<div n:if="$d->status !== 'draft'" class="flex justify-between"><dt class="text-zinc-500">{_'ui.invoice.paid'}</dt><dd class="amount">{$d->paidAmount|money: $c}</dd></div>
+					<div n:if="$d->status === 'issued'" class="flex justify-between"><dt class="text-zinc-500">{_'ui.invoice.remaining'}</dt><dd class="amount" data-testid="received-remaining">{$d->remainingAmount|money: $c}</dd></div>
+					<div n:if="$c !== 'CZK'" class="flex justify-between text-xs text-zinc-500"><dt>{_'ui.invoice.native_total', ['rate' => str_replace('.', ',', rtrim(rtrim($d->exchangeRate, '0'), '.'))]}</dt><dd class="amount">{$d->nativeTotal|money: 'CZK'}</dd></div>
+				</dl>
+			</div>
+		</section>
+
+		<section n:if="$d->status !== 'draft'" class="card" data-testid="payments">
+			<div class="flex items-center justify-between border-b border-zinc-200 px-4 py-3 dark:border-zinc-800">
+				<h2 class="card-title">{_'ui.expense.payments'}</h2>
+			</div>
+			{if $d->payments}
+				<table class="table">
+					<thead><tr><th>{_'ui.payment.paid_on'}</th><th>{_'ui.payment.note'}</th><th class="amount">{_'ui.payment.amount'}</th><th></th></tr></thead>
+					<tbody>
+						<tr n:foreach="$d->payments as $payment">
+							<td>{$payment->paidOn|date}</td>
+							<td class="text-zinc-500">{$payment->note}
+								<a n:if="$payment->bankTransactionId" n:href=":Bank:detail $payment->bankTransactionId" class="badge badge-unpaid">{icon('landmark', 'size-3')} {_'ui.payment.from_bank'}</a></td>
+							<td class="amount">{$payment->amount|money: $payment->currency}<span n:if="$payment->currency !== 'CZK'" class="block text-xs text-zinc-500">{$payment->nativeAmount|money: 'CZK'}</span></td>
+							<td class="w-10">
+								<a n:if="!$payment->fromBankTransaction && $d->status === 'issued'" n:href="deletePayment! paymentId: $payment->id"
+									class="btn btn-ghost btn-sm text-rose-600" data-confirm="{_'ui.payment.delete_confirm'}" aria-label="{_'ui.common.delete'}">{icon('trash')}</a>
+							</td>
+						</tr>
+					</tbody>
+				</table>
+			{else}
+				<p class="px-4 py-6 text-sm text-zinc-500">{_'ui.expense.payments_empty'}</p>
+			{/if}
+		</section>
+	</div>
+
+	<aside class="space-y-6">
+		<section class="card card-body">
+			<dl class="dl-grid">
+				<dt n:if="$d->supplierNumber">{_'ui.expense.supplier_number'}</dt><dd n:if="$d->supplierNumber" data-testid="supplier-number">{$d->supplierNumber}</dd>
+				<dt>{$d->type === 'receipt' ? ('ui.expense.purchase_date'|translate) : ('ui.expense.issue_date'|translate)}</dt><dd>{$d->issueDate|date}</dd>
+				<dt n:if="$d->type === 'invoice'">{_'ui.expense.taxable_supply_date'}</dt><dd n:if="$d->type === 'invoice'">{$d->taxableSupplyDate|date}</dd>
+				<dt>{_'ui.expense.received_at'}</dt><dd>{$d->receivedAt|date}</dd>
+				<dt n:if="$d->type === 'invoice'">{_'ui.invoice.due_date'}</dt><dd n:if="$d->type === 'invoice'">{$d->dueDate|date}</dd>
+				<dt>{_'ui.invoice.form.payment_method'}</dt><dd>{$d->paymentMethodLabel ?? '—'}</dd>
+				<dt n:if="$d->supplierBank->formatted()">{_'ui.expense.supplier_account'}</dt><dd n:if="$d->supplierBank->formatted()" data-testid="supplier-account">{$d->supplierBank->formatted()}</dd>
+				<dt n:if="$d->variableSymbol">{_'ui.invoice.variable_symbol'}</dt><dd n:if="$d->variableSymbol">{$d->variableSymbol}</dd>
+				<dt>{_'ui.invoice.form.category'}</dt><dd data-testid="received-category">{$d->categoryName ?? '—'}</dd>
+				<dt>{_'ui.expense.tax_deductible'}</dt><dd>{$d->effectiveTaxDeductible ? ('ui.common.yes'|translate) : ('ui.common.no'|translate)}</dd>
+				<dt n:if="$d->vatDeductionPeriod">{_'ui.expense.vat_deduction_period'}</dt><dd n:if="$d->vatDeductionPeriod">{$d->vatDeductionPeriod}</dd>
+				<dt n:if="$d->recordedAt">{_'ui.expense.recorded_at'}</dt><dd n:if="$d->recordedAt">{$d->recordedAt|dateTime}</dd>
+			</dl>
+			<p n:if="$d->internalNote" class="mt-3 whitespace-pre-line text-sm text-zinc-600">{$d->internalNote}</p>
+		</section>
+		<section n:if="$qrSvg" class="card card-body text-center" data-testid="payment-qr">
+			<h2 class="card-title mb-2">{_'ui.expense.qr_title'}</h2>
+			<div class="mx-auto w-44 rounded bg-white p-2">{$qrSvg|noescape}</div>
+			<p class="mt-2 text-xs text-zinc-500">{_'ui.expense.qr_hint', ['amount' => ($d->remainingAmount|money: $c), 'account' => $d->supplierBank->formatted()]}</p>
+		</section>
+		<section class="card card-body" data-testid="attachments">
+			<h2 class="card-title mb-3">{_'ui.expense.attachments'}</h2>
+			<ul n:if="$d->attachments" class="mb-3 space-y-1.5 text-sm">
+				<li n:foreach="$d->attachments as $a" class="flex items-center gap-2" data-testid="attachment">
+					{icon('paperclip', 'size-4 shrink-0 text-zinc-400')}
+					<a n:href="attachment $d->id, attachmentId: $a->id" target="_blank" class="min-w-0 flex-1 truncate hover:text-indigo-600" title="{$a->filename}">{$a->filename}</a>
+					<span n:if="$a->isPrimary" class="badge badge-paid">{_'ui.expense.primary'}</span>
+					<a n:if="!$a->isPrimary" n:href="primaryAttachment! attachmentId: $a->id" class="btn btn-ghost btn-sm" title="{_'ui.expense.set_primary'}" aria-label="{_'ui.expense.set_primary'}">{icon('eye')}</a>
+					<a n:href="attachment $d->id, attachmentId: $a->id, download: true" class="btn btn-ghost btn-sm" aria-label="{_'ui.common.download'}">{icon('download')}</a>
+					<a n:href="removeAttachment! attachmentId: $a->id" class="btn btn-ghost btn-sm text-rose-600" data-confirm="{_'ui.expense.remove_attachment_confirm'}" aria-label="{_'ui.common.delete'}">{icon('trash')}</a>
+				</li>
+			</ul>
+			{include '../@form.latte', form: $presenter['attachmentForm']}
+		</section>
+		<section class="card card-body">
+			<h2 class="card-title mb-3">{_'ui.invoice.detail.history'}</h2>
+			<ol class="space-y-2 text-xs" data-testid="audit">
+				<li n:foreach="$audit as $entry" class="flex gap-2">
+					<span class="whitespace-nowrap text-zinc-400">{$entry->createdAt|dateTime}</span>
+					<span>{_'ui.audit.' . $entry->action} <span class="text-zinc-400">· {$entry->userName ?? (('ui.audit.channel.' . $entry->channel)|translate)}</span></span>
+				</li>
+			</ol>
+		</section>
+	</aside>
+</div>
+
+{if $d->status === 'issued'}
+<dialog id="payment-dialog" class="dialog" n:attr="data-open-on-load => $presenter['paymentForm']->hasErrors() ? 1">
+	<div class="flex items-center justify-between border-b border-zinc-200 px-5 py-3 dark:border-zinc-800">
+		<h2 class="card-title">{_'ui.expense.add_payment'}</h2>
+		<button type="button" class="btn btn-ghost btn-sm" data-dialog-close aria-label="{_'ui.common.close'}" data-testid="dialog-close">{icon('x')}</button>
+	</div>
+	<div class="p-5">{include '../@form.latte', form: $presenter['paymentForm']}</div>
+</dialog>
+<dialog id="cancel-dialog" class="dialog" n:attr="data-open-on-load => $presenter['cancelForm']->hasErrors() ? 1">
+	<div class="flex items-center justify-between border-b border-zinc-200 px-5 py-3 dark:border-zinc-800">
+		<h2 class="card-title">{_'ui.expense.cancel'}</h2>
+		<button type="button" class="btn btn-ghost btn-sm" data-dialog-close aria-label="{_'ui.common.close'}" data-testid="dialog-close">{icon('x')}</button>
+	</div>
+	<div class="p-5">{include '../@form.latte', form: $presenter['cancelForm']}</div>
+</dialog>
+{/if}
+{/block}

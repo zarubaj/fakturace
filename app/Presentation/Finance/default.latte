@@ -1,0 +1,63 @@
+{varType App\Application\Finance\IncomeExpenseStatsDto $stats}
+{varType float $monthMax}
+{block title}{_'ui.finance.tabs.stats'}{/block}
+{block content}
+{include '@tabs.latte'}
+{include '@filter.latte'}
+{var $t = $stats->totals}
+<div n:if="$t->uncategorizedCount > 0" class="flash flash-warning mb-4" data-testid="uncategorized-hint">
+	{_'ui.finance.uncategorized', ['count' => $t->uncategorizedCount]} <a n:href=":Bank:default status: unmatched" class="underline">{_'ui.finance.uncategorized_link'}</a>
+</div>
+<div class="mb-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4" data-testid="finance-totals">
+	<div class="card card-body"><p class="text-xs text-zinc-500 uppercase">{_'ui.finance.income_taxable'}</p><p class="amount text-xl font-semibold text-emerald-700 dark:text-emerald-400" data-testid="total-income">{$t->incomeTaxable|money: 'CZK'}</p></div>
+	<div class="card card-body"><p class="text-xs text-zinc-500 uppercase">{_'ui.finance.expense_taxable'}</p><p class="amount text-xl font-semibold text-rose-700 dark:text-rose-400" data-testid="total-expense">{$t->expenseTaxable|money: 'CZK'}</p></div>
+	<div class="card card-body"><p class="text-xs text-zinc-500 uppercase">{_'ui.finance.result'}</p><p class="amount text-xl font-semibold" data-testid="total-result">{$t->taxableResult|money: 'CZK'}</p><p class="text-xs text-zinc-500">{_'ui.finance.result_hint'}</p></div>
+	<div class="card card-body text-sm">
+		<p class="flex justify-between"><span class="text-zinc-500">{_'ui.finance.income_non_taxable'}</span><span class="amount">{$t->incomeNonTaxable|money: 'CZK'}</span></p>
+		<p class="flex justify-between"><span class="text-zinc-500">{_'ui.finance.expense_non_taxable'}</span><span class="amount">{$t->expenseNonTaxable|money: 'CZK'}</span></p>
+	</div>
+</div>
+
+<section n:if="$stats->month === null" class="card card-body mb-6" data-testid="finance-months">
+	<h2 class="card-title mb-3">{_'ui.finance.by_month'}</h2>
+	{var $max = $monthMax}
+	<svg viewBox="0 0 360 130" class="h-56 w-full" role="img" aria-label="{_'ui.finance.by_month'}">
+		{foreach $stats->months as $m}
+			{var $x = ($m->month - 1) * 30 + 4}
+			{var $hi = round((float) $m->income / $max * 110, 1)}
+			{var $he = round((float) $m->expense / $max * 110, 1)}
+			<rect x="{$x}" y="{112 - $hi}" width="10" height="{$hi}" class="fill-emerald-500"><title>{_'ui.finance.months.' . $m->month}: {$m->income|money: 'CZK'}</title></rect>
+			<rect x="{$x + 11}" y="{112 - $he}" width="10" height="{$he}" class="fill-rose-400"><title>{_'ui.finance.months.' . $m->month}: {$m->expense|money: 'CZK'}</title></rect>
+			<text x="{$x + 10}" y="125" text-anchor="middle" class="fill-zinc-500 text-[7px]">{$m->month}</text>
+		{/foreach}
+		<line x1="0" y1="112.5" x2="360" y2="112.5" class="stroke-zinc-300" stroke-width="0.5"/>
+	</svg>
+	<p class="mt-2 flex gap-4 text-xs text-zinc-500"><span><span class="mr-1 inline-block size-2 rounded-full bg-emerald-500"></span>{_'ui.finance.income'}</span><span><span class="mr-1 inline-block size-2 rounded-full bg-rose-400"></span>{_'ui.finance.expense'}</span></p>
+</section>
+
+<div class="grid gap-6 lg:grid-cols-2">
+	{foreach ['income', 'expense'] as $direction}
+		<section class="card" data-testid="finance-{$direction}">
+			<h2 class="card-title border-b border-zinc-200 px-4 py-3 dark:border-zinc-800">{_'ui.finance.' . $direction . '_by_category'}</h2>
+			{var $lines = array_filter($stats->categories, fn($l) => $l->direction === $direction)}
+			{if $lines}
+				<table class="table">
+					<tbody>
+						<tr n:foreach="$lines as $l" data-testid="stats-line">
+							<td>
+								{if $l->categoryId}<a n:href="journal category: $l->categoryId" class="hover:text-indigo-600">{$l->name}</a>{else}<span class="text-zinc-500">{_'ui.category.none'}</span>{/if}
+								<span n:if="$l->taxTreatment !== 'taxable'" class="badge ml-1">{_'ui.category.tax_treatments.' . $l->taxTreatment}</span>
+								<svg class="mt-1 block h-1.5 w-full" viewBox="0 0 100 2" preserveAspectRatio="none" aria-hidden="true"><rect width="100" height="2" class="fill-zinc-100 dark:fill-zinc-800"/><rect width="{$l->share}" height="2" fill="{$l->color ?? '#a1a1aa'}"/></svg>
+							</td>
+							<td class="amount whitespace-nowrap">{$l->amount|money: 'CZK'}</td>
+							<td class="amount w-16 text-zinc-500">{str_replace('.', ',', $l->share)} %</td>
+						</tr>
+					</tbody>
+				</table>
+			{else}
+				<p class="px-4 py-6 text-sm text-zinc-500">{_'ui.finance.empty'}</p>
+			{/if}
+		</section>
+	{/foreach}
+</div>
+{/block}

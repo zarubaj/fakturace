@@ -1,0 +1,9 @@
+{varType App\Application\Company\BankAccountDto|null $item}
+{block title}{$item ? $item->name : ('ui.bank_account.new'|translate)}{/block}
+{block content}
+{include '@tabs.latte'}
+<div class="card card-body max-w-3xl">
+	<h2 class="card-title mb-4">{$item ? $item->name : ('ui.bank_account.new'|translate)}</h2>
+	{include '../@form.latte', form: $presenter['bankAccountForm']}
+</div>
+{/block}

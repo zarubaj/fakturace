@@ -1,0 +1,110 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Fiktivní faktura pro testy migrace (ISDOC 6.0.2) – data jsou vymyšlená. -->
+<Invoice xmlns="http://isdoc.cz/namespace/2013" version="6.0.2">
+	<DocumentType>1</DocumentType>
+	<ID>2025-555</ID>
+	<UUID>5e1f0a3c-41aa-4c8e-9d2e-000000000555</UUID>
+	<IssuingSystem>Jiný fakturační systém 1.0</IssuingSystem>
+	<IssueDate>2025-10-01</IssueDate>
+	<TaxPointDate>2025-10-01</TaxPointDate>
+	<VATApplicable>false</VATApplicable>
+	<ElectronicPossibilityAgreementReference></ElectronicPossibilityAgreementReference>
+	<LocalCurrencyCode>CZK</LocalCurrencyCode>
+	<CurrRate>1</CurrRate>
+	<RefCurrRate>1</RefCurrRate>
+	<AccountingSupplierParty>
+		<Party>
+				<PartyIdentification>
+					<ID>99999999</ID>
+				</PartyIdentification>
+				<PartyName>
+					<Name>Cizí firma s.r.o.</Name>
+				</PartyName>
+				<PostalAddress>
+					<StreetName>Jiná</StreetName>
+					<BuildingNumber>2</BuildingNumber>
+					<CityName>Brno</CityName>
+					<PostalZone>602 00</PostalZone>
+					<Country>
+						<IdentificationCode>CZ</IdentificationCode>
+						<Name>Česká republika</Name>
+					</Country>
+				</PostalAddress>
+			</Party>
+	</AccountingSupplierParty>
+	<AccountingCustomerParty>
+		<Party>
+				<PartyIdentification>
+					<ID>27082440</ID>
+				</PartyIdentification>
+				<PartyName>
+					<Name>ACME s.r.o.</Name>
+				</PartyName>
+				<PostalAddress>
+					<StreetName>Na Příkopě</StreetName>
+					<BuildingNumber>1</BuildingNumber>
+					<CityName>Praha 1</CityName>
+					<PostalZone>110 00</PostalZone>
+					<Country>
+						<IdentificationCode>CZ</IdentificationCode>
+						<Name>Česká republika</Name>
+					</Country>
+				</PostalAddress>
+				<PartyTaxScheme>
+					<CompanyID>CZ27082440</CompanyID>
+					<TaxScheme>VAT</TaxScheme>
+				</PartyTaxScheme>
+				<Contact>
+					<ElectronicMail>fakturace@acme.example</ElectronicMail>
+				</Contact>
+			</Party>
+	</AccountingCustomerParty>
+	<InvoiceLines>
+		<InvoiceLine>
+			<ID>1</ID>
+			<InvoicedQuantity unitCode="ks">1</InvoicedQuantity>
+			<LineExtensionAmount>100.00</LineExtensionAmount>
+			<LineExtensionAmountTaxInclusive>100.00</LineExtensionAmountTaxInclusive>
+			<LineExtensionTaxAmount>0</LineExtensionTaxAmount>
+			<UnitPrice>100.00</UnitPrice>
+			<UnitPriceTaxInclusive>100.00</UnitPriceTaxInclusive>
+			<ClassifiedTaxCategory>
+				<Percent>0</Percent>
+				<VATCalculationMethod>0</VATCalculationMethod>
+			</ClassifiedTaxCategory>
+			<Item>
+				<Description>Služby</Description>
+			</Item>
+		</InvoiceLine>
+	</InvoiceLines>
+	<TaxTotal>
+		<TaxAmount>0</TaxAmount>
+	</TaxTotal>
+	<LegalMonetaryTotal>
+		<TaxExclusiveAmount>100.00</TaxExclusiveAmount>
+		<TaxInclusiveAmount>100.00</TaxInclusiveAmount>
+		<AlreadyClaimedTaxExclusiveAmount>0</AlreadyClaimedTaxExclusiveAmount>
+		<AlreadyClaimedTaxInclusiveAmount>0</AlreadyClaimedTaxInclusiveAmount>
+		<DifferenceTaxExclusiveAmount>100.00</DifferenceTaxExclusiveAmount>
+		<DifferenceTaxInclusiveAmount>100.00</DifferenceTaxInclusiveAmount>
+		<PayableRoundingAmount>0</PayableRoundingAmount>
+		<PaidDepositsAmount>0</PaidDepositsAmount>
+		<PayableAmount>100.00</PayableAmount>
+	</LegalMonetaryTotal>
+	<PaymentMeans>
+		<Payment>
+			<PaidAmount>100.00</PaidAmount>
+			<PaymentMeansCode>42</PaymentMeansCode>
+			<Details>
+				<PaymentDueDate>2025-10-15</PaymentDueDate>
+				<ID>670100-2212345678</ID>
+				<BankCode>6210</BankCode>
+				<Name>mBank S.A.</Name>
+				<IBAN>CZ6562100000006701002212345678</IBAN>
+				<BIC>BREXCZPP</BIC>
+				<VariableSymbol>2025555</VariableSymbol>
+				<ConstantSymbol>0308</ConstantSymbol>
+			</Details>
+		</Payment>
+	</PaymentMeans>
+</Invoice>

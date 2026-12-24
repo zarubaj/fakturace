@@ -1,0 +1,63 @@
+/* Faktura v3 – moderní vzhled (hlavička s volitelným logem, pruh klíčových údajů, platební box).
+   CSS kompatibilní s mPDF (tabulky, bez flex/grid). Změna = nová verze adresáře. */
+body { font-family: dejavusanscondensed; font-size: 8.5pt; color: #1f2430; line-height: 1.35; }
+table { border-collapse: collapse; width: 100%; }
+td, th { vertical-align: top; padding: 0; }
+.muted { color: #6b7280; }
+.small { font-size: 7.5pt; }
+.right { text-align: right; }
+.num { text-align: right; white-space: nowrap; }
+.label { font-size: 6.5pt; font-weight: bold; text-transform: uppercase; letter-spacing: 0.6pt; color: #6b7280; padding-bottom: 1.5mm; }
+
+/* hlavička: volitelné logo (bez loga prázdné), vpravo typ a číslo dokladu */
+.header td { vertical-align: bottom; }
+.header td.brand { width: 40%; }
+.header td.doc { text-align: right; }
+.logo { max-height: 20mm; max-width: 60mm; }
+.doc-title { font-size: 13pt; color: #1f2430; text-align: right; }
+.doc-number { font-weight: bold; color: #2952cc; }
+.doc-sub { text-align: right; color: #6b7280; font-size: 7.5pt; padding-top: 1mm; }
+.rule { height: 0.8mm; background-color: #2952cc; margin: 4mm 0 6mm 0; }
+
+/* strany */
+.parties td.party { width: 48%; }
+.parties td.gap { width: 4%; }
+.party-name { font-size: 11pt; font-weight: bold; padding-bottom: 1mm; }
+.ids { margin-top: 2mm; }
+.registry { margin-top: 1.5mm; font-size: 7pt; color: #6b7280; }
+
+/* pruh klíčových údajů */
+.facts { margin-top: 6mm; }
+.facts td { background-color: #f3f5f9; padding: 3mm 4mm; }
+.facts td.due { background-color: #2952cc; color: #ffffff; }
+.facts td.due { text-align: right; }
+.label-inverse { font-size: 6.5pt; font-weight: bold; text-transform: uppercase; letter-spacing: 0.6pt; color: #dbe3fb; padding-bottom: 1.5mm; }
+.fact-value { font-size: 10pt; font-weight: bold; }
+.fact-value-due { font-size: 12pt; font-weight: bold; color: #ffffff; }
+
+.note { margin-top: 4mm; }
+
+/* položky */
+.items { margin-top: 6mm; }
+.items th { font-size: 6.5pt; font-weight: bold; text-transform: uppercase; letter-spacing: 0.4pt; color: #6b7280; text-align: left; padding: 2mm 1.5mm; border-bottom: 0.3mm solid #1f2430; }
+.items th.num { text-align: right; }
+.items td { padding: 2.2mm 1.5mm; border-bottom: 0.2mm solid #e5e7eb; }
+
+/* součty a rekapitulace DPH */
+.totals { margin-top: 4mm; }
+.sums td { padding: 1.2mm 1.5mm; }
+.sums tr.grand td { font-size: 12pt; font-weight: bold; color: #2952cc; border-top: 0.3mm solid #1f2430; padding-top: 2.5mm; }
+.vat-summary { font-size: 7.5pt; }
+.vat-summary th { text-align: left; font-size: 6.5pt; font-weight: bold; text-transform: uppercase; letter-spacing: 0.4pt; color: #6b7280; border-bottom: 0.2mm solid #d1d5db; padding: 1mm 1.5mm; }
+.vat-summary th.num { text-align: right; }
+.vat-summary td { padding: 0.9mm 1.5mm; }
+
+/* platební údaje */
+.payment { margin-top: 8mm; background-color: #f3f5f9; border-radius: 2mm; padding: 4mm 5mm; }
+.payment td.key { color: #6b7280; width: 34mm; padding: 0.7mm 0; }
+.payment td.val { padding: 0.7mm 0; }
+.payment td.qr { width: 48mm; text-align: right; vertical-align: middle; }
+.qr-hint { font-size: 6.5pt; color: #6b7280; text-align: right; padding-top: 2mm; }
+
+.legal { margin-top: 5mm; font-weight: bold; }
+.footer td { font-size: 6.5pt; color: #9ca3af; border-top: 0.2mm solid #e5e7eb; padding-top: 1.5mm; }

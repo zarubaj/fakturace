@@ -1,0 +1,11 @@
+includes:
+	- phpstan-architecture.neon
+
+parameters:
+	level: 8
+	paths:
+		- app
+		- bin/console
+	tmpDir: var/temp/phpstan
+	doctrine:
+		objectManagerLoader: tests/phpstan-object-manager.php

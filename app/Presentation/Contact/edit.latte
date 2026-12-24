@@ -1,0 +1,16 @@
+{varType App\Application\Contact\ContactDto|null $contact}
+{block title}{$contact ? $contact->name : ('ui.contact.new'|translate)}{/block}
+{block content}
+<div class="mb-6 flex items-center gap-3">
+	<a n:href="default" class="btn btn-ghost" aria-label="{_'ui.common.back'}">{icon('arrow-left')}</a>
+	<h1 class="page-title">{$contact ? $contact->name : ('ui.contact.new'|translate)}</h1>
+</div>
+<div n:if="$contact && $contact->vatUnreliable" class="flash flash-error mb-4 max-w-3xl" data-testid="contact-vat-unreliable">{_'ui.contact.vat_unreliable'}</div>
+<div n:if="$contact && $contact->dic && str_starts_with($contact->dic, 'CZ')" class="mb-4 flex max-w-3xl items-center justify-between gap-3 text-sm text-zinc-500">
+	<span data-testid="contact-vat-checked">{if $contact->vatCheckedAt}{_'ui.contact.vat_checked_at', [date => ($contact->vatCheckedAt|dateTime)]}{else}{_'ui.contact.vat_not_checked'}{/if}</span>
+	<a n:href="checkVat! $contact->id" class="btn btn-sm" data-testid="contact-vat-check">{_'ui.contact.vat_check'}</a>
+</div>
+<div class="card card-body max-w-3xl">
+	{include '../@form.latte', form: $presenter['contactForm']}
+</div>
+{/block}

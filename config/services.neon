@@ -1,0 +1,163 @@
+# Služby: doména (rozhraní) → infrastruktura; aplikační služby a adaptéry se registrují hromadně přes search.
+
+search:
+	application:
+		in: %appDir%/Application
+		classes:
+			- *Handler
+			- *Query
+			- *Mapper
+			- *Reader
+			- *Service
+	console:
+		in: %appDir%/Infrastructure/Console
+		classes:
+			- *Command
+		exclude:
+			classes:
+				- App\Infrastructure\Console\DataModelDocCommand
+
+services:
+	allowedHosts: App\Infrastructure\Network\AllowedHosts(%allowedHosts%)
+	router: App\Presentation\Router\HttpsRouter(App\Presentation\Router\RouterFactory::create(), %https%, @allowedHosts)
+
+	clock:
+		type: App\Infrastructure\TravellingClock
+		factory: App\Infrastructure\SystemClock
+
+	# doména
+	- App\Model\Document\DocumentCalculator(vatRates: @App\Model\Legislation\VatRates)
+	- App\Model\NumberSeries\NumberAllocator
+	# výpočetní strategie s platností od roku (TaxCalculationRules vybere podle roku; nová logika = nová třída)
+	- App\Model\Tax\Rules\IncomeTaxRules2024Plus
+	- App\Model\Tax\Rules\SocialInsuranceRules2024Plus
+	- App\Model\Tax\Rules\HealthInsuranceRules2024Plus
+	- App\Model\Tax\TaxCalculationRules
+	- App\Model\Tax\TaxYearCalculator
+	- App\Model\Tax\LimitEvaluator
+
+	# legislativní parametry v čase (data v repozitáři, cache se zneplatní změnou souborů)
+	- App\Infrastructure\Legislation\NeonLegislationRepository(%rootDir%/config/legislation/cz)
+	- App\Model\Legislation\VatRates
+
+	# bankovní výpisy: parser per formát (nový formát = další implementace StatementParser), registr s autodetekcí
+	- App\Infrastructure\BankStatement\AboStatementParser
+	- App\Application\Bank\BankStatementReader(typed(App\Model\Bank\StatementParser))
+	- App\Application\Bank\PaymentMatcher
+
+	# registrace k DPH: kolize intervalů s vystavenými doklady
+	- App\Application\Vat\VatRegistrationGuard
+	- App\Application\Contact\ContactVatCheck
+
+	# import dokladů (migrace): parser per formát + obecné archivy (ZIP), registr s autodetekcí
+	- App\Infrastructure\DocumentImport\IsdocParser
+	- App\Infrastructure\DocumentImport\ZipSourceArchive
+	- App\Application\DocumentImport\DocumentSourceReader(typed(App\Model\DocumentImport\DocumentSourceParser), typed(App\Model\DocumentImport\SourceArchive))
+
+	# persistence
+	- App\Infrastructure\Persistence\DoctrineAccountRepository
+	- App\Infrastructure\Persistence\DoctrineCompanyRepository
+	- App\Infrastructure\Persistence\DoctrineContactRepository
+	- App\Infrastructure\Persistence\DoctrineNumberSeriesRepository
+	- App\Infrastructure\Persistence\DoctrineDocumentRepository
+	- App\Infrastructure\Persistence\DoctrineRecurringDocumentRepository
+	- App\Infrastructure\Persistence\DbalNumberSeriesCounterStore
+	- App\Infrastructure\Persistence\DoctrineStoredFileRepository
+	- App\Infrastructure\Persistence\DoctrineTaxYearRepository
+	- App\Infrastructure\Persistence\DbalIncomeSource
+	- App\Infrastructure\Persistence\DoctrineBankTransactionRepository
+	- App\Infrastructure\Persistence\DoctrineDocumentImportRepository
+	- App\Infrastructure\Persistence\DoctrineMailRepository
+	- App\Infrastructure\Persistence\DoctrineFinanceCategoryRepository
+	- App\Infrastructure\Persistence\DbalFinanceReadModel
+	- App\Infrastructure\Persistence\DbalVatSummarySource
+	- App\Infrastructure\Storage\LocalFileStorage(%storageDir%)
+	- App\Infrastructure\Doctrine\DoctrineTransaction
+	- App\Infrastructure\Fixture\DemoSeeder(storageDir: %storageDir%)
+	- App\Infrastructure\Console\DataModelDocCommand(docFile: %rootDir%/docs/tech/datovy-model.md)
+	- App\Infrastructure\Audit\DoctrineAuditLog
+
+	# ARES (předvyplnění firmy a odběratele podle IČO); v testech a E2E pevná data
+	- App\Infrastructure\Registry\AresSubjectMapper
+	businessRegistry: App\Infrastructure\Registry\AresBusinessRegistry
+	# Registr plátců DPH (Finanční správa, SOAP rozhraniCRPDPH); v testech a E2E pevná data
+	- App\Infrastructure\Registry\VatSubjectXmlMapper
+	vatPayerRegistry: App\Infrastructure\Registry\FinancniSpravaVatPayerRegistry
+	exchangeRates: App\Infrastructure\ExchangeRate\CnbExchangeRates
+	# převod nahraných obrázků HEIC/AVIF/WebP – co server umí, zjistí se za běhu (UploadFormats)
+	imageConverter: App\Infrastructure\Image\CompositeImageConverter([
+		App\Infrastructure\Image\ImagickImageConverter(),
+		App\Infrastructure\Image\GdImageConverter(),
+	])
+	- App\Application\Upload\UploadFormats
+	# potvrzení citlivé akce heslem s limitem pokusů (LoginThrottle)
+	- App\Application\Account\PasswordConfirmation
+
+	# přihlášení a registrace
+	registrationSettings: App\Presentation\Sign\RegistrationSettings(%registration.enabled%)
+	- App\Infrastructure\Security\DbRegistrationThrottle(attempts: %registrationThrottle.attempts%, window: %registrationThrottle.window%)
+	- App\Infrastructure\Security\NettePasswordHasher
+	- App\Infrastructure\Security\DbLoginThrottle(attempts: %loginThrottle.attempts%, window: %loginThrottle.window%)
+	# dvoufázové ověření (TOTP, klíč šifrovaný klíčem z config/keys) a passkey (WebAuthn)
+	- App\Infrastructure\Security\OtphpTotp
+	- App\Infrastructure\Security\WebauthnPasskeyCeremony(insecureHosts: %passkey.insecureHosts%)
+
+	# odchozí spojení na hosty od uživatelů (CIMD, SMTP) – bez privátních sítí mimo outbound.allowedNetworks
+	outboundGuard: App\Infrastructure\Network\OutboundGuard(%outbound.allowedNetworks%)
+
+	# e-maily: SMTP per firma (nette/mail), heslo šifrované klíčem aplikace; v testech CollectingMailer
+	mailer: App\Infrastructure\Mail\NetteSmtpMailer
+	- App\Infrastructure\Security\SodiumSecretSealer
+	- App\Application\Mail\MailTemplateProvider
+	- App\Application\Mail\MailTemplateRenderer
+	- App\Application\Mail\SmtpConnectionFactory
+	- App\Application\Mail\MailDeduplicator(windowMinutes: %mail.duplicateWindow%)
+	- App\Application\Mail\OwnMailRecipients
+
+	# PDF a QR
+	- App\Infrastructure\Pdf\MpdfRenderer(%tempDir%/mpdf)
+	- App\Infrastructure\Qr\EndroidQrPaymentImage
+	- App\Presentation\Pdf\LatteInvoiceHtmlRenderer(tempDir: %tempDir%/cache/latte-pdf)
+
+	# OAuth 2.1 (klíče v config/keys – make keys)
+	- App\Infrastructure\OAuth\OAuthStorage
+	oauthServerFactory: App\Infrastructure\OAuth\OAuthServerFactory(keysDir: %rootDir%/config/keys)
+	- App\Infrastructure\OAuth\CimdResolver
+	cimdFetcher: App\Infrastructure\OAuth\HttpCimdFetcher
+	- App\Infrastructure\OAuth\BearerAuthenticator
+	- App\Infrastructure\OAuth\AuthorizationFlow
+	- App\Infrastructure\OAuth\TokenRevoker
+	- App\Infrastructure\OAuth\DoctrineOAuthAdministration
+	- App\Adapter\Http\PsrBridge
+
+	# REST API a MCP nad registrem operací
+	- App\Adapter\Api\ApiOperations
+	- App\Adapter\Api\ProblemMapper
+	- App\Adapter\Api\OpenApiGenerator
+	- App\Infrastructure\Api\IdempotencyStore
+	- App\Adapter\Mcp\ServerPresenter(sessionDir: %rootDir%/var/mcp-sessions)
+
+	# prezentace
+	- App\Presentation\Format\MoneyFormatter
+	- App\Presentation\Latte\AppLatteExtension
+	- App\Presentation\UI\ErrorMapper
+	- App\Presentation\UI\FormFactory
+	- App\Presentation\UI\TenantSession
+
+	# Doctrine listenery (časová razítka, neměnnost vystaveného dokladu)
+	timestampListener: App\Infrastructure\Doctrine\TimestampListener
+	immutabilityListener: App\Infrastructure\Doctrine\DocumentImmutabilityListener
+
+	# „zůstat přihlášen“ – platnost cookie session před jejím startem
+	session.session:
+		setup:
+			- App\Presentation\UI\RememberMe::apply(@self, @Nette\Http\IRequest)
+
+decorator:
+	Doctrine\ORM\EntityManagerInterface:
+		setup:
+			- @Doctrine\Common\EventManager::addEventListener([onFlush], @timestampListener)
+			- @Doctrine\Common\EventManager::addEventListener([preUpdate, preRemove], @immutabilityListener)
+	Doctrine\DBAL\Configuration:
+		setup:
+			- setSchemaAssetsFilter(App\Infrastructure\Doctrine\SchemaAssetsFilter())

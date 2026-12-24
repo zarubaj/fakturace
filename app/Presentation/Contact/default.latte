@@ -1,0 +1,57 @@
+{varType App\Application\Shared\Paginated $result}
+{block title}{_'ui.contact.title'}{/block}
+{block content}
+<div class="mb-6 flex flex-wrap items-center justify-between gap-3">
+	<h1 class="page-title">{_'ui.contact.title'}</h1>
+	<a n:href="edit" class="btn btn-primary">{icon('plus')} {_'ui.contact.new'}</a>
+</div>
+<p class="mb-4 text-sm text-zinc-500">{_'ui.contact.shared_hint'}</p>
+<form n:name="searchForm" class="ajax mb-4 flex flex-wrap items-end gap-3" data-naja-history="replace">
+	<div class="min-w-56 flex-1">
+		<label n:name="q" class="label">{_'ui.contact.search'}</label>
+		<input n:name="q" class="input" type="search">
+	</div>
+	<label class="flex items-center gap-2 pb-2 text-sm"><input n:name="inactive" class="checkbox" data-submit-on-change> {_'ui.contact.show_inactive'}</label>
+	<button n:name="search" class="btn">{icon('search')} {_'ui.common.search'}</button>
+</form>
+<div n:snippet="list" class="card">
+	{if $result->items}
+	<div class="overflow-x-auto">
+		<table class="table" data-testid="contact-table">
+			<thead><tr><th>{_'ui.contact.name'}</th><th>{_'ui.contact.ico'}</th><th>{_'ui.contact.city'}</th><th>{_'ui.contact.email'}</th><th></th></tr></thead>
+			<tbody>
+				<tr n:foreach="$result->items as $contact" n:class="!$contact->active ? 'text-zinc-400'">
+					<td class="font-medium"><a n:href="edit $contact->id" class="hover:text-indigo-600">{$contact->name}</a>
+						<span n:if="!$contact->active" class="badge badge-draft ml-2">{_'ui.contact.inactive'}</span></td>
+					<td>{$contact->ico}</td>
+					<td>{$contact->city}</td>
+					<td>{$contact->email}</td>
+					<td class="text-right whitespace-nowrap">
+						<a n:href="edit $contact->id" class="btn btn-ghost btn-sm" aria-label="{_'ui.common.edit'}">{icon('pencil')}</a>
+						{if $contact->active}
+							<a n:href="toggleActive! id: $contact->id, active: false" class="btn btn-ghost btn-sm text-rose-600"
+								data-confirm="{_'ui.contact.deactivate_confirm'}">{_'ui.contact.deactivate'}</a>
+						{else}
+							<a n:href="toggleActive! id: $contact->id, active: true" class="btn btn-ghost btn-sm">{_'ui.contact.activate'}</a>
+						{/if}
+					</td>
+				</tr>
+			</tbody>
+		</table>
+	</div>
+	<nav n:if="$result->pageCount() > 1" class="flex items-center justify-between px-4 py-3 text-sm">
+		<span class="text-zinc-500">{_'ui.common.page_of', ['page' => $result->page, 'count' => $result->pageCount(), 'total' => $result->total]}</span>
+		<span class="flex gap-2">
+			<a n:if="$result->page > 1" n:href="this page: $result->page - 1" class="btn btn-sm ajax">{_'ui.common.previous'}</a>
+			<a n:if="$result->page < $result->pageCount()" n:href="this page: $result->page + 1" class="btn btn-sm ajax">{_'ui.common.next'}</a>
+		</span>
+	</nav>
+	{else}
+		<div class="empty-state">
+			{icon('users', 'size-8 text-zinc-300')}
+			<p>{$presenter->q ? ('ui.contact.empty_filtered'|translate) : ('ui.contact.empty'|translate)}</p>
+			<a n:href="edit" class="btn btn-primary">{icon('plus')} {_'ui.contact.new'}</a>
+		</div>
+	{/if}
+</div>
+{/block}

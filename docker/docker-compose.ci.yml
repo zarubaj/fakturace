@@ -1,0 +1,85 @@
+# CI v GitHub Actions (.github/workflows/ci.yml) a místní běh bez Traefiku – stejné služby jako `make check`
+# a `make e2e`, jen bez sítě traefik a bez portů na hostu. Image aplikace sestaví workflow z docker/Dockerfile
+# (tag fakturace/app:ci, UID/GID uživatele www-data = HOST_UID/HOST_GID, aby šlo zapisovat do checkoutu);
+# lokálně: HOST_UID=$(id -u) HOST_GID=$(id -g) docker compose -f docker/docker-compose.ci.yml build app
+#
+#   docker compose -f docker/docker-compose.ci.yml run --rm app composer check
+#   docker compose -f docker/docker-compose.ci.yml --profile e2e up -d app-e2e mailpit
+#   docker compose -f docker/docker-compose.ci.yml --profile e2e run --rm playwright sh -c 'npm ci && npx playwright test'
+#
+# Konfigurace aplikace: config/local.neon z config/ci.neon (DB = služba mysql, uživatel root kvůli testovacím DB).
+
+name: fakturace-ci
+
+services:
+  app:
+    image: fakturace/app:ci
+    build:
+      context: .
+      args:
+        UID: ${HOST_UID:-1000}
+        GID: ${HOST_GID:-1000}
+    user: www-data
+    volumes:
+      - ..:/var/www/html
+    environment:
+      NETTE_DEBUG: "1"
+      COMPOSER_HOME: /var/www/.composer
+      COMPOSER_CACHE_DIR: /var/www/html/.composer-cache
+    depends_on:
+      mysql:
+        condition: service_healthy
+
+  # instance pro Playwright: http://app-e2e (secure context pro WebAuthn podle config/e2e.neon)
+  app-e2e:
+    profiles: [e2e]
+    image: fakturace/app:ci
+    volumes:
+      - ..:/var/www/html
+    environment:
+      NETTE_DEBUG: "0"
+      APP_CONFIG: config/e2e.neon
+      VHOST_PATH: /var/www/html/www
+    depends_on:
+      mysql:
+        condition: service_healthy
+      mailpit:
+        condition: service_started
+
+  mysql:
+    image: mysql:8.4
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_DATABASE: fakturace
+    # log-bin-trust-function-creators: triggery na document_item (neměnnost vystaveného dokladu)
+    command: ["--character-set-server=utf8mb4", "--collation-server=utf8mb4_0900_ai_ci", "--log-bin-trust-function-creators=1"]
+    tmpfs:
+      - /var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-uroot", "-proot", "--silent"]
+      interval: 3s
+      timeout: 3s
+      retries: 40
+
+  # SMTP pro E2E odesílání e-mailů (aplikace posílá na mailpit:1025, testy čtou http://mailpit:8025)
+  mailpit:
+    profiles: [e2e]
+    image: axllent/mailpit:v1.27
+
+  playwright:
+    profiles: [e2e]
+    image: mcr.microsoft.com/playwright:v1.66.1-noble
+    user: "${HOST_UID:-1000}:${HOST_GID:-1000}"
+    working_dir: /e2e
+    volumes:
+      - ../tests/e2e:/e2e
+    environment:
+      HOME: /tmp
+      CI: "1"
+      npm_config_cache: /e2e/.npm-cache
+      BASE_URL: http://app-e2e
+      MAILPIT_URL: http://mailpit:8025
+      # screenshoty nápovědy jen do artefaktů (docs/user/screenshots se v CI nemění)
+      SCREENSHOT_DIR: /e2e/test-results/screenshots
+    depends_on:
+      - app-e2e

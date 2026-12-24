@@ -1,0 +1,29 @@
+/* Tailwind 4: třídy se hledají v Latte šablonách a TS; tmavý režim třídou .dark na <html> (přepínač + prefers-color-scheme). */
+@import "tailwindcss";
+@import "@fontsource-variable/inter";
+@import "./components.css";
+
+@source "../../app/Presentation/**/*.latte";
+@source "../js/**/*.ts";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+	--font-sans: "Inter Variable", ui-sans-serif, system-ui, sans-serif;
+	--color-accent: var(--color-indigo-600);
+	--color-accent-hover: var(--color-indigo-700);
+}
+
+html {
+	@apply bg-zinc-50 text-zinc-900 antialiased dark:bg-zinc-950 dark:text-zinc-100;
+}
+
+/* částky: tabulární číslice, zarovnání vpravo */
+.amount {
+	font-variant-numeric: tabular-nums;
+	@apply text-right whitespace-nowrap;
+}
+
+[x-cloak] {
+	display: none !important;
+}

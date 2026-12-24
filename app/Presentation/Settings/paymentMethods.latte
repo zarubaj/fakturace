@@ -1,0 +1,21 @@
+{varType App\Application\Company\PaymentMethodDto[] $items}
+{block title}{_'ui.settings.tabs.payment_methods'}{/block}
+{block content}
+{include '@tabs.latte'}
+<div class="mb-4 flex justify-end"><a n:href="paymentMethod" class="btn btn-primary">{icon('plus')} {_'ui.payment_method.new'}</a></div>
+<div class="card">
+	<table class="table">
+		<thead><tr><th>{_'ui.payment_method.label'}</th><th>{_'ui.payment_method.code'}</th><th>{_'ui.payment_method.rounding'}</th><th>{_'ui.payment_method.show_qr'}</th><th></th></tr></thead>
+		<tbody>
+			<tr n:foreach="$items as $item" n:class="!$item->active ? text-zinc-400">
+				<td class="font-medium"><a n:href="paymentMethod $item->id" class="hover:text-indigo-600">{$item->label}</a>
+					<span n:if="$item->isDefault" class="badge badge-paid ml-2">{_'ui.common.default'}</span></td>
+				<td>{_'ui.payment_method.codes.' . $item->code}</td>
+				<td>{_'ui.payment_method.roundings.' . $item->rounding}</td>
+				<td>{$item->showQr ? ('ui.common.yes'|translate) : ('ui.common.no'|translate)}</td>
+				<td class="text-right"><a n:href="paymentMethod $item->id" class="btn btn-ghost btn-sm" aria-label="{_'ui.common.edit'}">{icon('pencil')}</a></td>
+			</tr>
+		</tbody>
+	</table>
+</div>
+{/block}

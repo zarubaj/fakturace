@@ -1,0 +1,40 @@
+{varType App\Application\Finance\CategoryDto[] $items}
+{block title}{_'ui.settings.tabs.categories'}{/block}
+{block content}
+{include '@tabs.latte'}
+<div class="mb-4 flex flex-wrap items-center justify-between gap-2">
+	<p class="text-sm text-zinc-500">{_'ui.category.intro'}</p>
+	<div class="flex gap-2">
+		<a n:href="category group: true" class="btn" data-testid="category-new-group">{icon('plus')} {_'ui.category.new_group'}</a>
+		<a n:href="category" class="btn btn-primary" data-testid="category-new">{icon('plus')} {_'ui.category.new'}</a>
+	</div>
+</div>
+<div class="card card-body mb-6" data-testid="category-defaults">
+	<h2 class="card-title mb-3">{_'ui.category.defaults'}</h2>
+	{include '../@form.latte', form: $presenter['categoryDefaultsForm']}
+</div>
+<div class="card">
+	<table class="table" data-testid="categories-table">
+		<thead><tr><th>{_'ui.category.name'}</th><th>{_'ui.category.direction'}</th><th>{_'ui.category.tax_treatment'}</th><th></th></tr></thead>
+		<tbody>
+			<tr n:foreach="$items as $item" n:class="!$item->active ? text-zinc-400, $item->isGroup ? 'bg-zinc-50 dark:bg-zinc-900/50'" data-testid="category-row">
+				<td n:class="$item->isGroup ? font-semibold : font-medium">
+					<span n:if="$item->parentId !== null" class="inline-block w-6" aria-hidden="true"></span>
+					<svg n:if="!$item->isGroup" class="mr-1.5 inline size-3 align-[-1px]" viewBox="0 0 12 12" aria-hidden="true"><circle cx="6" cy="6" r="6" fill="{$item->color ?? '#a1a1aa'}"/></svg>
+					<a n:href="category $item->id" class="hover:text-indigo-600">{$item->name}</a>
+					<span n:if="$item->isGroup" class="badge badge-draft ml-2">{_'ui.category.group'}</span>
+					<span n:if="$item->isSystem" class="badge ml-2" title="{_'ui.category.system_hint'}">{_'ui.category.system'}</span>
+					<span n:if="!$item->active" class="badge badge-draft ml-2">{_'ui.common.inactive'}</span>
+				</td>
+				<td>{_'ui.category.directions.' . $item->direction}</td>
+				<td>{_'ui.category.tax_treatments.' . $item->taxTreatment}</td>
+				<td class="text-right whitespace-nowrap">
+					<a n:if="$item->isGroup" n:href="category parentId: $item->id" class="btn btn-ghost btn-sm" title="{_'ui.category.add_child'}" aria-label="{_'ui.category.add_child'}">{icon('plus')}</a>
+					<a n:href="category $item->id" class="btn btn-ghost btn-sm" aria-label="{_'ui.common.edit'}">{icon('pencil')}</a>
+					<a n:if="!$item->isSystem" n:href="deleteCategory! $item->id" class="btn btn-ghost btn-sm text-rose-600" data-confirm="{_'ui.category.delete_confirm'}" aria-label="{_'ui.common.delete'}">{icon('trash')}</a>
+				</td>
+			</tr>
+		</tbody>
+	</table>
+</div>
+{/block}

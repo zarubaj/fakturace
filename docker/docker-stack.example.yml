@@ -1,0 +1,101 @@
+# Nasazení Fakturace do Docker Swarmu s externí MySQL – návod docs/tech/nasazeni.md#docker-swarm.
+#
+#   docker secret create fakturace_db_password ./db_password            # heslo DB (soubor bez dalšího obsahu)
+#   docker secret create fakturace_oauth_private ./keys/oauth-private.key  # klíče: docs/tech/nasazeni.md#klíče
+#   docker secret create fakturace_oauth_public ./keys/oauth-public.key
+#   docker secret create fakturace_oauth_encryption ./keys/oauth-encryption.key
+#   docker node update --label-add fakturace=true <uzel>                # uzel se svazky (storage, sessions)
+#   FAKTURACE_TAG=1.2.0 APP_HOST=fakturace.example.cz DB_HOST=db.example.cz docker stack deploy -c docker-stack.yml fakturace
+#
+# Jedna replika webu (svazky jsou lokální na uzlu s labelem fakturace=true): aktualizace start-first – nový
+# kontejner provede migrace a převezme provoz až po healthchecku. Víc replik: sdílené úložiště pro var/storage
+# a var/sessions, RUN_MIGRATIONS=0 a migrace jako krok pipeline před deployem (`command: migrate`, viz návod).
+
+x-app: &app
+  image: ${FAKTURACE_IMAGE:-ghcr.io/zarubaj/fakturace}:${FAKTURACE_TAG:?nastavte FAKTURACE_TAG (verze image)}
+  environment: &env
+    DB_HOST: ${DB_HOST:?nastavte DB_HOST (externí MySQL)}
+    DB_NAME: ${DB_NAME:-fakturace}
+    DB_USER: ${DB_USER:-fakturace}
+    DB_PASSWORD_FILE: /run/secrets/fakturace_db_password
+    APP_HOST: ${APP_HOST:?nastavte APP_HOST (doména aplikace)}
+    # overlay síť proxy (Traefik v Swarmu): rozsah, ze kterého se věří X-Forwarded-*
+    TRUSTED_PROXIES: ${TRUSTED_PROXIES:?nastavte TRUSTED_PROXIES (rozsah sítě proxy)}
+    REGISTRATION_ENABLED: ${REGISTRATION_ENABLED:-0}
+    OUTBOUND_ALLOWED_NETWORKS: ${OUTBOUND_ALLOWED_NETWORKS:-}
+  secrets: &secrets
+    - source: fakturace_db_password
+      mode: 0400
+      uid: "33"
+    # klíče jako secrets: stejné pro web i plánovač a nezmizí s kontejnerem (šifrovací klíč = hesla SMTP, TOTP)
+    - source: fakturace_oauth_private
+      target: /var/www/html/config/keys/oauth-private.key
+      uid: "33"
+      mode: 0400
+    - source: fakturace_oauth_public
+      target: /var/www/html/config/keys/oauth-public.key
+      uid: "33"
+      mode: 0400
+    - source: fakturace_oauth_encryption
+      target: /var/www/html/config/keys/oauth-encryption.key
+      uid: "33"
+      mode: 0400
+  volumes: &volumes
+    - storage:/var/www/html/var/storage
+    - sessions:/var/www/html/var/sessions
+    - logs:/var/www/html/var/log
+
+services:
+  app:
+    <<: *app
+    environment:
+      <<: *env
+      RUN_MIGRATIONS: "1"
+    networks: [default, proxy]
+    deploy:
+      replicas: 1
+      placement:
+        constraints: [node.labels.fakturace == true]
+      update_config:
+        order: start-first
+        failure_action: rollback
+      rollback_config:
+        order: start-first
+      labels:
+        - "traefik.enable=true"
+        - "traefik.docker.network=proxy"
+        - "traefik.http.services.fakturace.loadbalancer.server.port=80"
+        - "traefik.http.routers.fakturace.rule=Host(`${APP_HOST}`)"
+        - "traefik.http.routers.fakturace.entrypoints=websecure"
+        - "traefik.http.routers.fakturace.tls.certresolver=letsencrypt"
+
+  # pravidelné doklady (recurring:run každou hodinu, idempotentní) – vždy jen jedna replika
+  scheduler:
+    <<: *app
+    command: scheduler
+    healthcheck:
+      disable: true
+    deploy:
+      replicas: 1
+      placement:
+        constraints: [node.labels.fakturace == true]
+
+volumes:
+  storage:
+  sessions:
+  logs:
+
+networks:
+  default:
+  proxy:
+    external: true
+
+secrets:
+  fakturace_db_password:
+    external: true
+  fakturace_oauth_private:
+    external: true
+  fakturace_oauth_public:
+    external: true
+  fakturace_oauth_encryption:
+    external: true

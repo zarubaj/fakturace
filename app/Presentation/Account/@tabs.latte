@@ -1,0 +1,9 @@
+<div class="mb-6">
+	<h1 class="page-title mb-4">{_'ui.account.title'}</h1>
+	<nav class="subnav">
+		<a n:href="default" n:class="$presenter->isLinkCurrent('default') ? active">{_'ui.account.tabs.account'}</a>
+		<a n:href="security" n:class="$presenter->isLinkCurrent('security') ? active">{_'ui.account.tabs.security'}</a>
+		<a n:href="applications" n:class="$presenter->isLinkCurrent('application*') ? active">{_'ui.account.tabs.applications'}</a>
+		<a n:href="grants" n:class="$presenter->isLinkCurrent('grants') ? active">{_'ui.account.tabs.grants'}</a>
+	</nav>
+</div>

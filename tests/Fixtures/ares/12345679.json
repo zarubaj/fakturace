@@ -1,0 +1,26 @@
+{
+	"ico": "12345679",
+	"obchodniJmeno": "Ukázka   Rejstříku s.r.o.",
+	"sidlo": {
+		"kodStatu": "CZ",
+		"nazevStatu": "Česká republika",
+		"nazevObce": "Praha",
+		"nazevMestskehoObvodu": "Praha 6",
+		"nazevMestskeCastiObvodu": "Praha 6",
+		"nazevUlice": "Evropská",
+		"cisloDomovni": 370,
+		"cisloOrientacni": 15,
+		"cisloOrientacniPismeno": "a",
+		"nazevCastiObce": "Dejvice",
+		"psc": 16000,
+		"textovaAdresa": "Evropská 370/15a, Dejvice, 16000 Praha 6",
+		"typCisloDomovni": 1
+	},
+	"pravniForma": "112",
+	"dic": "CZ12345679",
+	"seznamRegistraci": {"stavZdrojeVr": "AKTIVNI", "stavZdrojeDph": "AKTIVNI"},
+	"dalsiUdaje": [
+		{"pravniForma": "112", "datovyZdroj": "res"},
+		{"pravniForma": "112", "spisovaZnacka": "C 12345/MSPH", "datovyZdroj": "vr"}
+	]
+}

@@ -1,0 +1,36 @@
+{varType App\Application\OAuth\OAuthClientDto|null $client}
+{varType string|null $secret}
+{block title}{$client ? $client->name : ('ui.oauth_client.new'|translate)}{/block}
+{block content}
+{include '@tabs.latte'}
+<div class="grid gap-6 lg:grid-cols-3">
+	<div class="card card-body lg:col-span-2">
+		{if $client && $client->kind === 'cimd'}
+			<h2 class="card-title mb-3">{$client->name}</h2>
+			<dl class="dl-grid mb-4">
+				<dt>{_'ui.oauth_client.client_id'}</dt><dd><code class="text-xs break-all">{$client->clientId}</code></dd>
+				<dt>{_'ui.oauth_client.source'}</dt><dd>{$client->sourceHost}</dd>
+				<dt>{_'ui.oauth_client.redirect_uris'}</dt><dd><code n:foreach="$client->redirectUris as $uri" class="block text-xs">{$uri}</code></dd>
+				<dt>{_'ui.oauth_client.fetched_at'}</dt><dd>{$client->metadataFetchedAt|dateTime}</dd>
+			</dl>
+			<pre class="overflow-x-auto rounded-md bg-zinc-100 p-3 text-xs dark:bg-zinc-800">{$client->metadata}</pre>
+			<a n:href="refreshMetadata! $client->id" class="btn mt-4">{icon('refresh')} {_'ui.oauth_client.refresh_metadata'}</a>
+		{else}
+			<h2 class="card-title mb-4">{$client ? $client->name : ('ui.oauth_client.new'|translate)}</h2>
+			{include '../@form.latte', form: $presenter['clientForm']}
+		{/if}
+	</div>
+	<div n:if="$client && $client->kind === 'registered'" class="space-y-6">
+		<section class="card card-body">
+			<h2 class="card-title mb-2">{_'ui.oauth_client.client_id'}</h2>
+			<code class="text-sm break-all" data-testid="client-id">{$client->clientId}</code>
+			{if $secret}
+				<h2 class="card-title mt-4 mb-2">{_'ui.oauth_client.client_secret'}</h2>
+				<code class="block rounded bg-amber-50 p-2 text-sm break-all dark:bg-amber-950" data-testid="client-secret">{$secret}</code>
+				<p class="field-hint">{_'ui.oauth_client.secret_once'}</p>
+			{/if}
+			<a n:if="$client->confidential" n:href="regenerateSecret! $client->id" class="btn btn-sm mt-4" data-confirm="{_'ui.oauth_client.regenerate_confirm'}">{icon('key')} {_'ui.oauth_client.regenerate_secret'}</a>
+		</section>
+	</div>
+</div>
+{/block}

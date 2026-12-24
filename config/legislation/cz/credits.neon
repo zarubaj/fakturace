@@ -1,0 +1,51 @@
+# Slevy na dani a daňové zvýhodnění na děti
+
+-
+	key: credit.taxpayer
+	legal_forms: [individual]
+	value: 30840
+	valid_from: '2025-01-01'
+	legal_ref: '§ 35ba odst. 1 písm. a) zákona č. 586/1992 Sb.'
+	source_url: 'https://portal.pohoda.cz/dane-ucetnictvi-mzdy/mzdy-a-prace/danove-zvyhodneni-na-deti-a-slevy-na-dani-v-roce-2026/'
+-
+	key: credit.child_1
+	legal_forms: [individual]
+	value: 15204
+	valid_from: '2025-01-01'
+	legal_ref: '§ 35c odst. 1 zákona č. 586/1992 Sb. (první dítě)'
+	source_url: 'https://portal.pohoda.cz/dane-ucetnictvi-mzdy/mzdy-a-prace/danove-zvyhodneni-na-deti-a-slevy-na-dani-v-roce-2026/'
+-
+	key: credit.child_2
+	legal_forms: [individual]
+	value: 22320
+	valid_from: '2025-01-01'
+	legal_ref: '§ 35c odst. 1 zákona č. 586/1992 Sb. (druhé dítě)'
+	source_url: 'https://portal.pohoda.cz/dane-ucetnictvi-mzdy/mzdy-a-prace/danove-zvyhodneni-na-deti-a-slevy-na-dani-v-roce-2026/'
+-
+	key: credit.child_3
+	legal_forms: [individual]
+	value: 27840
+	valid_from: '2025-01-01'
+	legal_ref: '§ 35c odst. 1 zákona č. 586/1992 Sb. (třetí a každé další dítě)'
+	source_url: 'https://portal.pohoda.cz/dane-ucetnictvi-mzdy/mzdy-a-prace/danove-zvyhodneni-na-deti-a-slevy-na-dani-v-roce-2026/'
+-
+	key: child_bonus_min_income
+	legal_forms: [individual]
+	formula: 'min_wage * 6'
+	round: ceil
+	published: 124800
+	valid_from: '2025-01-01'
+	valid_to: '2025-12-31'
+	legal_ref: '§ 35c odst. 4 zákona č. 586/1992 Sb. (6násobek minimální mzdy)'
+	source_url: 'https://portal.pohoda.cz/dane-ucetnictvi-mzdy/mzdy-a-prace/danove-zvyhodneni-na-deti-a-slevy-na-dani-v-roce-2026/'
+	note: 'Maximum daňového bonusu zákon od roku 2021 nestanoví.'
+-
+	key: child_bonus_min_income
+	legal_forms: [individual]
+	formula: 'min_wage * 6'
+	round: ceil
+	published: 134400
+	valid_from: '2026-01-01'
+	legal_ref: '§ 35c odst. 4 zákona č. 586/1992 Sb. (6násobek minimální mzdy)'
+	source_url: 'https://portal.pohoda.cz/dane-ucetnictvi-mzdy/mzdy-a-prace/danove-zvyhodneni-na-deti-a-slevy-na-dani-v-roce-2026/'
+	note: 'Maximum daňového bonusu zákon od roku 2021 nestanoví.'

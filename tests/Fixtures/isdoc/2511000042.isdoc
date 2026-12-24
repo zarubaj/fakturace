@@ -1,0 +1,102 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Fiktivní faktura pro testy migrace (ISDOC 6.0.2) – data jsou vymyšlená. -->
+<Invoice xmlns="http://isdoc.cz/namespace/2013" version="6.0.2">
+	<DocumentType>1</DocumentType>
+	<ID>2511000042</ID>
+	<UUID>5e1f0a3c-41aa-4c8e-9d2e-000000000042</UUID>
+	<IssuingSystem>Jiný fakturační systém 1.0</IssuingSystem>
+	<IssueDate>2025-12-10</IssueDate>
+	<TaxPointDate>2025-12-10</TaxPointDate>
+	<VATApplicable>false</VATApplicable>
+	<ElectronicPossibilityAgreementReference></ElectronicPossibilityAgreementReference>
+	<LocalCurrencyCode>CZK</LocalCurrencyCode>
+	<CurrRate>1</CurrRate>
+	<RefCurrRate>1</RefCurrRate>
+	<AccountingSupplierParty>
+		<Party>
+				<PartyIdentification>
+					<ID>12345678</ID>
+				</PartyIdentification>
+				<PartyName>
+					<Name>Jana Testovací</Name>
+				</PartyName>
+				<PostalAddress>
+					<StreetName>Dlouhá</StreetName>
+					<BuildingNumber>1</BuildingNumber>
+					<CityName>Praha</CityName>
+					<PostalZone>11000</PostalZone>
+					<Country>
+						<IdentificationCode>CZ</IdentificationCode>
+						<Name>Česká republika</Name>
+					</Country>
+				</PostalAddress>
+				<Contact>
+					<Telephone>+420 600 000 000</Telephone>
+					<ElectronicMail>jana@example.invalid</ElectronicMail>
+				</Contact>
+			</Party>
+	</AccountingSupplierParty>
+	<AccountingCustomerParty>
+		<Party>
+				<PartyIdentification>
+					<ID>01234567</ID>
+				</PartyIdentification>
+				<PartyName>
+					<Name>Kavárna Na Rohu</Name>
+				</PartyName>
+				<PostalAddress>
+					<StreetName>Nádražní</StreetName>
+					<BuildingNumber>12</BuildingNumber>
+					<CityName>Olomouc</CityName>
+					<PostalZone>779 00</PostalZone>
+					<Country>
+						<IdentificationCode>CZ</IdentificationCode>
+						<Name>Česká republika</Name>
+					</Country>
+				</PostalAddress>
+			</Party>
+	</AccountingCustomerParty>
+	<InvoiceLines>
+		<InvoiceLine>
+			<ID>1</ID>
+			<InvoicedQuantity unitCode="h">2.5</InvoicedQuantity>
+			<LineExtensionAmount>2250.75</LineExtensionAmount>
+			<LineExtensionAmountTaxInclusive>2250.75</LineExtensionAmountTaxInclusive>
+			<LineExtensionTaxAmount>0</LineExtensionTaxAmount>
+			<UnitPrice>900.30</UnitPrice>
+			<UnitPriceTaxInclusive>900.30</UnitPriceTaxInclusive>
+			<ClassifiedTaxCategory>
+				<Percent>0</Percent>
+				<VATCalculationMethod>0</VATCalculationMethod>
+			</ClassifiedTaxCategory>
+			<Item>
+				<Description>Konzultace</Description>
+			</Item>
+		</InvoiceLine>
+	</InvoiceLines>
+	<TaxTotal>
+		<TaxAmount>0</TaxAmount>
+	</TaxTotal>
+	<LegalMonetaryTotal>
+		<TaxExclusiveAmount>2250.75</TaxExclusiveAmount>
+		<TaxInclusiveAmount>2250.75</TaxInclusiveAmount>
+		<AlreadyClaimedTaxExclusiveAmount>0</AlreadyClaimedTaxExclusiveAmount>
+		<AlreadyClaimedTaxInclusiveAmount>0</AlreadyClaimedTaxInclusiveAmount>
+		<DifferenceTaxExclusiveAmount>2250.75</DifferenceTaxExclusiveAmount>
+		<DifferenceTaxInclusiveAmount>2250.75</DifferenceTaxInclusiveAmount>
+		<PayableRoundingAmount>0.25</PayableRoundingAmount>
+		<PaidDepositsAmount>0</PaidDepositsAmount>
+		<PayableAmount>2251.00</PayableAmount>
+	</LegalMonetaryTotal>
+	<PaymentMeans>
+		<Payment>
+			<PaidAmount>2251.00</PaidAmount>
+			<PaymentMeansCode>10</PaymentMeansCode>
+			<Details>
+				<PaymentDueDate>2025-12-10</PaymentDueDate>
+				<VariableSymbol>2511000042</VariableSymbol>
+				<ConstantSymbol>0308</ConstantSymbol>
+			</Details>
+		</Payment>
+	</PaymentMeans>
+</Invoice>

@@ -1,0 +1,106 @@
+{import '@status.latte'}
+{import '@imports.latte'}
+{varType App\Application\Shared\Paginated $result}
+{varType App\Application\Company\BankAccountDto[] $accounts}
+{varType App\Application\Bank\BankStatementImportDto[] $recentImports}
+{varType bool $filtered}
+{default $openImport = false}
+{block title}{_'ui.bank.title'}{/block}
+{block content}
+<div class="mb-6 flex flex-wrap items-center justify-between gap-3">
+	<h1 class="page-title">{_'ui.bank.title'}</h1>
+	<div n:if="$accounts" class="flex flex-wrap gap-2">
+		<a n:href="match!" class="btn" data-testid="bank-match" title="{_'ui.bank.match_hint'}">{icon('refresh')} {_'ui.bank.match'}</a>
+		<button type="button" class="btn btn-primary" data-dialog-open="import-dialog" data-testid="bank-import">{icon('upload')} {_'ui.bank.import.button'}</button>
+	</div>
+</div>
+
+{if !$accounts}
+	<div class="card empty-state">
+		{icon('landmark', 'size-8 text-zinc-300')}
+		<p>{_'ui.bank.no_accounts'}</p>
+		<a n:href=":Settings:bankAccount" class="btn btn-primary">{icon('plus')} {_'ui.bank_account.new'}</a>
+	</div>
+{else}
+<form n:name="filterForm" class="ajax mb-4 flex flex-wrap items-end gap-3" data-naja-history="replace">
+	<div class="min-w-40">
+		<label n:name="account" class="label">{_'ui.bank.filter.account'}</label>
+		<select n:name="account" class="input" data-submit-on-change></select>
+	</div>
+	<div class="min-w-40">
+		<label n:name="status" class="label">{_'ui.bank.filter.status'}</label>
+		<select n:name="status" class="input" data-submit-on-change data-testid="bank-filter-status"></select>
+	</div>
+	<div class="min-w-56 flex-1">
+		<label n:name="q" class="label">{_'ui.bank.filter.query'}</label>
+		<input n:name="q" class="input" type="search">
+	</div>
+	<button n:name="search" class="btn">{icon('search')} {_'ui.common.search'}</button>
+</form>
+
+<div n:snippet="list" class="card">
+	<div n:if="$presenter->import" class="flex flex-wrap items-center justify-between gap-2 border-b border-zinc-200 px-4 py-2 text-sm dark:border-zinc-800">
+		<span class="text-zinc-500">{_'ui.bank.import_filter'}</span>
+		<a n:href="this import: null" class="btn btn-ghost btn-sm">{icon('x')} {_'ui.bank.clear_filter'}</a>
+	</div>
+	{if $result->items}
+	<div class="overflow-x-auto">
+		<table class="table" data-testid="bank-transactions">
+			<thead><tr>
+				<th>{_'ui.bank.booked_on'}</th><th>{_'ui.bank.counterparty'}</th><th>{_'ui.bank.variable_symbol'}</th>
+				<th class="amount">{_'ui.bank.amount'}</th><th>{_'ui.bank.match_status'}</th>
+			</tr></thead>
+			<tbody>
+				{foreach $result->items as $t}
+				{varType App\Application\Bank\BankTransactionDto $t}
+				<tr data-testid="bank-transaction" data-vs="{$t->variableSymbol}" data-amount="{$t->amount}">
+					<td class="whitespace-nowrap">{$t->bookedOn|date}</td>
+					<td>
+						<a n:href="detail $t->id" class="font-medium hover:text-indigo-600">{$t->counterpartyName ?? $t->counterparty() ?? ('ui.bank.no_counterparty'|translate)}</a>
+						<p class="text-xs text-zinc-500">{$t->counterparty()}<span n:if="count($accounts) > 1"> · {$t->bankAccountName}</span></p>
+						<p n:if="$t->message" class="text-xs text-zinc-500">{$t->message|truncate: 80}</p>
+					</td>
+					<td>{$t->variableSymbol}</td>
+					<td n:class="amount, whitespace-nowrap, $t->isIncoming() ? 'text-emerald-700 dark:text-emerald-400'">{$t->amount|money: $t->currency}</td>
+					<td>{include matchStatus, status: $t->matchStatus}<span n:if="$t->categoryName" class="block text-xs text-zinc-500" data-testid="bank-category-name">{$t->categoryName}</span></td>
+				</tr>
+				{/foreach}
+			</tbody>
+		</table>
+	</div>
+	<nav n:if="$result->pageCount() > 1" class="flex items-center justify-between px-4 py-3 text-sm">
+		<span class="text-zinc-500">{_'ui.common.page_of', ['page' => $result->page, 'count' => $result->pageCount(), 'total' => $result->total]}</span>
+		<span class="flex gap-2">
+			<a n:if="$result->page > 1" n:href="this page: $result->page - 1" class="btn btn-sm ajax">{_'ui.common.previous'}</a>
+			<a n:if="$result->page < $result->pageCount()" n:href="this page: $result->page + 1" class="btn btn-sm ajax">{_'ui.common.next'}</a>
+		</span>
+	</nav>
+	{else}
+		<div class="empty-state">
+			{icon('landmark', 'size-8 text-zinc-300')}
+			<p>{$filtered ? ('ui.bank.empty_filtered'|translate) : ('ui.bank.empty'|translate)}</p>
+			<button n:if="!$filtered" type="button" class="btn btn-primary" data-dialog-open="import-dialog">{icon('upload')} {_'ui.bank.import.button'}</button>
+		</div>
+	{/if}
+</div>
+
+<section n:if="$recentImports" class="card mt-6" data-testid="bank-imports">
+	<div class="flex items-center justify-between border-b border-zinc-200 px-4 py-3 dark:border-zinc-800">
+		<h2 class="card-title">{_'ui.bank.imports.recent'}</h2>
+		<a n:href="imports" class="btn btn-ghost btn-sm">{_'ui.bank.imports.all'}</a>
+	</div>
+	{include importTable, imports: $recentImports}
+</section>
+
+<dialog id="import-dialog" class="dialog" n:attr="data-open-on-load => $openImport || $presenter['importForm']->hasErrors() ? 1">
+	<div class="flex items-center justify-between border-b border-zinc-200 px-5 py-3 dark:border-zinc-800">
+		<h2 class="card-title">{_'ui.bank.import.title'}</h2>
+		<button type="button" class="btn btn-ghost btn-sm" data-dialog-close aria-label="{_'ui.common.close'}" data-testid="dialog-close">{icon('x')}</button>
+	</div>
+	<div class="p-5">
+		<p class="mb-4 text-sm text-zinc-500">{_'ui.bank.import.intro'}</p>
+		{include '../@form.latte', form: $presenter['importForm']}
+	</div>
+</dialog>
+{/if}
+{/block}

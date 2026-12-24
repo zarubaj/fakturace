@@ -1,0 +1,107 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Fiktivní faktura pro testy migrace (ISDOC 6.0.2) – data jsou vymyšlená. -->
+<Invoice xmlns="http://isdoc.cz/namespace/2013" version="6.0.2">
+	<DocumentType>1</DocumentType>
+	<ID>FV-2024-0107</ID>
+	<UUID>5e1f0a3c-41aa-4c8e-9d2e-000000000107</UUID>
+	<IssuingSystem>Jiný fakturační systém 1.0</IssuingSystem>
+	<IssueDate>2024-06-20</IssueDate>
+	<TaxPointDate>2024-06-20</TaxPointDate>
+	<VATApplicable>false</VATApplicable>
+	<ElectronicPossibilityAgreementReference></ElectronicPossibilityAgreementReference>
+	<LocalCurrencyCode>CZK</LocalCurrencyCode>
+	<CurrRate>1</CurrRate>
+	<RefCurrRate>1</RefCurrRate>
+	<AccountingSupplierParty>
+		<Party>
+				<PartyIdentification>
+					<ID>12345678</ID>
+				</PartyIdentification>
+				<PartyName>
+					<Name>Jana Testovací</Name>
+				</PartyName>
+				<PostalAddress>
+					<StreetName>Dlouhá</StreetName>
+					<BuildingNumber>1</BuildingNumber>
+					<CityName>Praha</CityName>
+					<PostalZone>11000</PostalZone>
+					<Country>
+						<IdentificationCode>CZ</IdentificationCode>
+						<Name>Česká republika</Name>
+					</Country>
+				</PostalAddress>
+				<Contact>
+					<Telephone>+420 600 000 000</Telephone>
+					<ElectronicMail>jana@example.invalid</ElectronicMail>
+				</Contact>
+			</Party>
+	</AccountingSupplierParty>
+	<AccountingCustomerParty>
+		<Party>
+				<PartyIdentification>
+					<ID></ID>
+				</PartyIdentification>
+				<PartyName>
+					<Name>Jan Novák</Name>
+				</PartyName>
+				<PostalAddress>
+					<StreetName>Polní</StreetName>
+					<BuildingNumber>7</BuildingNumber>
+					<CityName>Tábor</CityName>
+					<PostalZone>390 01</PostalZone>
+					<Country>
+						<IdentificationCode>CZ</IdentificationCode>
+						<Name>Česká republika</Name>
+					</Country>
+				</PostalAddress>
+			</Party>
+	</AccountingCustomerParty>
+	<InvoiceLines>
+		<InvoiceLine>
+			<ID>1</ID>
+			<InvoicedQuantity unitCode="ks">1</InvoicedQuantity>
+			<LineExtensionAmount>5000.00</LineExtensionAmount>
+			<LineExtensionAmountTaxInclusive>5000.00</LineExtensionAmountTaxInclusive>
+			<LineExtensionTaxAmount>0</LineExtensionTaxAmount>
+			<UnitPrice>5000.00</UnitPrice>
+			<UnitPriceTaxInclusive>5000.00</UnitPriceTaxInclusive>
+			<ClassifiedTaxCategory>
+				<Percent>0</Percent>
+				<VATCalculationMethod>0</VATCalculationMethod>
+			</ClassifiedTaxCategory>
+			<Item>
+				<Description>Návrh loga</Description>
+			</Item>
+		</InvoiceLine>
+	</InvoiceLines>
+	<TaxTotal>
+		<TaxAmount>0</TaxAmount>
+	</TaxTotal>
+	<LegalMonetaryTotal>
+		<TaxExclusiveAmount>5000.00</TaxExclusiveAmount>
+		<TaxInclusiveAmount>5000.00</TaxInclusiveAmount>
+		<AlreadyClaimedTaxExclusiveAmount>0</AlreadyClaimedTaxExclusiveAmount>
+		<AlreadyClaimedTaxInclusiveAmount>0</AlreadyClaimedTaxInclusiveAmount>
+		<DifferenceTaxExclusiveAmount>5000.00</DifferenceTaxExclusiveAmount>
+		<DifferenceTaxInclusiveAmount>5000.00</DifferenceTaxInclusiveAmount>
+		<PayableRoundingAmount>0</PayableRoundingAmount>
+		<PaidDepositsAmount>0</PaidDepositsAmount>
+		<PayableAmount>5000.00</PayableAmount>
+	</LegalMonetaryTotal>
+	<PaymentMeans>
+		<Payment>
+			<PaidAmount>5000.00</PaidAmount>
+			<PaymentMeansCode>42</PaymentMeansCode>
+			<Details>
+				<PaymentDueDate>2024-07-04</PaymentDueDate>
+				<ID>670100-2212345678</ID>
+				<BankCode>6210</BankCode>
+				<Name>mBank S.A.</Name>
+				<IBAN>CZ6562100000006701002212345678</IBAN>
+				<BIC>BREXCZPP</BIC>
+				<VariableSymbol>20240107</VariableSymbol>
+				<ConstantSymbol>0308</ConstantSymbol>
+			</Details>
+		</Payment>
+	</PaymentMeans>
+</Invoice>

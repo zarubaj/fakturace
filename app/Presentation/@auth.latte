@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+	{include '@head.latte'}
+	<title>{ifset title}{include title|stripHtml} · {/ifset}{_'ui.app.name'}</title>
+</head>
+<body class="min-h-screen">
+	<main class="mx-auto flex min-h-screen max-w-md flex-col justify-center px-4 py-12">
+		<div class="mb-8 flex items-center gap-2 text-lg font-semibold">
+			<span class="inline-flex size-8 items-center justify-center rounded-md bg-indigo-600 text-white">{icon('file-text')}</span>
+			{_'ui.app.name'}
+		</div>
+		<div class="mb-4">{include '@flashes.latte'}</div>
+		<div class="card"><div class="card-body sm:p-8">{include content}</div></div>
+	</main>
+</body>
+</html>

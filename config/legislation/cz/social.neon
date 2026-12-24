@@ -1,0 +1,121 @@
+# Pojistné na sociální zabezpečení OSVČ (zákon č. 589/1992 Sb.)
+
+-
+	key: social.base_share
+	legal_forms: [individual]
+	value: '0.55'
+	valid_from: '2025-01-01'
+	legal_ref: '§ 5b odst. 1 zákona č. 589/1992 Sb.'
+	source_url: 'https://www.zakonyprolidi.cz/cs/1992-589'
+-
+	key: social.rate
+	legal_forms: [individual]
+	value: '0.292'
+	valid_from: '2025-01-01'
+	legal_ref: '§ 7 odst. 1 písm. b) zákona č. 589/1992 Sb.'
+	source_url: 'https://www.zakonyprolidi.cz/cs/1992-589'
+-
+	key: social.min_base_main
+	legal_forms: [individual]
+	formula: 'avg_wage * 0.35'
+	round: ceil
+	published: 16295
+	valid_from: '2025-01-01'
+	valid_to: '2025-12-31'
+	legal_ref: '§ 14 odst. 2 zákona č. 589/1992 Sb. (35 % průměrné mzdy v roce 2025)'
+	source_url: 'https://money.cz/novinky-a-tipy/dane/minimalni-zalohy-a-pausalni-dan-v-roce-2022-osvc-si-rekordne-priplati/'
+	note: 'Měsíční minimum, hlavní činnost'
+-
+	id: social.min_base_main.2026-40
+	key: social.min_base_main
+	legal_forms: [individual]
+	formula: 'avg_wage * 0.40'
+	round: ceil
+	published: 19587
+	valid_from: '2026-01-01'
+	legal_ref: '§ 14 odst. 2 zákona č. 589/1992 Sb. ve znění zákona č. 349/2023 Sb. (40 % průměrné mzdy)'
+	source_url: 'https://www.businessinfo.cz/clanky/osvc-budou-mozna-platit-mene-na-socialni-pojisteni-koalice-chce-zmenu-zakona/'
+	note: 'Původně vydaná hodnota 2026, zpětně nahrazena zákonem č. 90/2026 Sb.'
+	superseded: true
+-
+	id: social.min_base_main.2026-35
+	key: social.min_base_main
+	legal_forms: [individual]
+	formula: 'avg_wage * 0.35'
+	round: ceil
+	published: 17139
+	valid_from: '2026-01-01'
+	legal_ref: 'zákon č. 90/2026 Sb., § 14 odst. 2 zákona č. 589/1992 Sb. (35 % průměrné mzdy, zpětně od 1. 1. 2026)'
+	source_url: 'https://money.cz/novinky-a-tipy/mzdy-a-personalistika/socialni-odvody-pro-osvc-od-1-7-2026/'
+	note: 'Měsíční minimum, hlavní činnost'
+	supersedes: social.min_base_main.2026-40
+-
+	key: social.min_base_side
+	legal_forms: [individual]
+	formula: 'avg_wage * 0.11'
+	round: ceil
+	published: 5122
+	valid_from: '2025-01-01'
+	valid_to: '2025-12-31'
+	legal_ref: '§ 14 odst. 3 zákona č. 589/1992 Sb. (11 % průměrné mzdy)'
+	source_url: 'https://portal.pohoda.cz/?p=37206'
+	note: 'Měsíční minimum, vedlejší činnost'
+-
+	key: social.min_base_side
+	legal_forms: [individual]
+	formula: 'avg_wage * 0.11'
+	round: ceil
+	published: 5387
+	valid_from: '2026-01-01'
+	legal_ref: '§ 14 odst. 3 zákona č. 589/1992 Sb. (11 % průměrné mzdy)'
+	source_url: 'https://portal.pohoda.cz/?p=37206'
+	note: 'Měsíční minimum, vedlejší činnost'
+-
+	key: social.max_base
+	legal_forms: [individual]
+	formula: 'avg_wage * 48'
+	round: ceil
+	published: 2234736
+	valid_from: '2025-01-01'
+	valid_to: '2025-12-31'
+	legal_ref: '§ 15a zákona č. 589/1992 Sb. (48násobek průměrné mzdy)'
+	source_url: 'https://blog.lerika.eu/2025/12/01/zdravotni-a-duchodove-pojisteni-pro-rok-2026-u-osvc/'
+-
+	key: social.max_base
+	legal_forms: [individual]
+	formula: 'avg_wage * 48'
+	round: ceil
+	published: 2350416
+	valid_from: '2026-01-01'
+	legal_ref: '§ 15a zákona č. 589/1992 Sb. (48násobek průměrné mzdy)'
+	source_url: 'https://blog.lerika.eu/2025/12/01/zdravotni-a-duchodove-pojisteni-pro-rok-2026-u-osvc/'
+-
+	key: social.side_threshold
+	legal_forms: [individual]
+	formula: 'vvz * wage_coefficient * 2.4'
+	round: ceil
+	published: 111736
+	valid_from: '2025-01-01'
+	valid_to: '2025-12-31'
+	legal_ref: '§ 9 odst. 6 zákona č. 155/1995 Sb. (rozhodná částka = 2,4 × VVZ × přepočítací koeficient)'
+	source_url: 'https://portal.pohoda.cz/?p=37206'
+	note: 'Roční rozhodná částka vedlejší činnosti; poměrně podle měsíců vedlejší činnosti'
+-
+	key: social.side_threshold
+	legal_forms: [individual]
+	formula: 'vvz * wage_coefficient * 2.4'
+	round: ceil
+	published: 117521
+	valid_from: '2026-01-01'
+	legal_ref: '§ 9 odst. 6 zákona č. 155/1995 Sb. (rozhodná částka = 2,4 × VVZ × přepočítací koeficient)'
+	source_url: 'https://portal.pohoda.cz/?p=37206'
+	note: 'Roční rozhodná částka vedlejší činnosti; poměrně podle měsíců vedlejší činnosti'
+-
+	key: rounding.social
+	legal_forms: [individual]
+	value:
+		mode: ceil
+		step: 1
+	valid_from: '2025-01-01'
+	legal_ref: '§ 7 odst. 2 zákona č. 589/1992 Sb. (pojistné na celé Kč nahoru)'
+	source_url: 'https://www.zakonyprolidi.cz/cs/1992-589'

@@ -1,0 +1,12 @@
+{varType App\Application\Finance\CategoryDto|null $item}
+{varType bool $isGroup}
+{block title}{$item ? $item->path : ($isGroup ? ('ui.category.new_group'|translate) : ('ui.category.new'|translate))}{/block}
+{block content}
+{include '@tabs.latte'}
+<div class="card card-body max-w-3xl">
+	<h2 class="mb-4 text-base font-semibold">{$item ? $item->path : ($isGroup ? ('ui.category.new_group'|translate) : ('ui.category.new'|translate))}</h2>
+	<p n:if="$isGroup" class="mb-4 text-sm text-zinc-500">{_'ui.category.group_hint'}</p>
+	<p n:if="$item && $item->isSystem" class="mb-4 text-sm text-zinc-500">{_'ui.category.system_hint'}</p>
+	{include '../@form.latte', form: $presenter['categoryForm']}
+</div>
+{/block}

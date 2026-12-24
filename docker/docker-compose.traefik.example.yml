@@ -1,0 +1,149 @@
+# Vývojové prostředí za Traefikem – návod v docs/tech/provoz.md.
+# Použití: cp docker/docker-compose.traefik.example.yml docker-compose.yml (v kořeni je necommitovaný),
+# doménu vývojového serveru nastavte v .env vedle něj: DEV_DOMAIN=dev.example.cz
+# Předpoklad: běžící Traefik s externí sítí "traefik", entrypointy web/websecure, certresolver letsencrypt
+# s wildcard certifikátem *.${DEV_DOMAIN}.
+#
+# Adresy: https://fakturace.${DEV_DOMAIN} (aplikace), https://fakturace-vite.${DEV_DOMAIN} (Vite dev server, jen při
+# make assets-dev). Žádné porty na hostu; MySQL je jen v síti projektu (z kontejneru app jako mysql:3306).
+
+name: fakturace
+
+services:
+  # PHP 8.6 + Apache, DocumentRoot www/
+  app:
+    build:
+      context: docker
+      args:
+        UID: ${UID:-1000}
+        GID: ${GID:-1000}
+    image: fakturace/app:php8.6
+    volumes:
+      - .:/var/www/html
+      - composer-cache:/var/www/.composer
+    environment:
+      NETTE_DEBUG: "${NETTE_DEBUG:-1}"
+      VHOST_PATH: /var/www/html/www
+      COMPOSER_HOME: /var/www/.composer
+      COMPOSER_CACHE_DIR: /var/www/.composer/cache
+    depends_on:
+      mysql:
+        condition: service_healthy
+    networks:
+      - traefik
+      - default
+    labels:
+      - "traefik.enable=true"
+      - "traefik.docker.network=traefik"
+      - "traefik.http.services.fakturace.loadbalancer.server.port=80"
+      - "traefik.http.routers.fakturace.rule=Host(`fakturace.${DEV_DOMAIN:-dev.example.cz}`)"
+      - "traefik.http.routers.fakturace.entrypoints=web"
+      - "traefik.http.routers.fakturace-secure.rule=Host(`fakturace.${DEV_DOMAIN:-dev.example.cz}`)"
+      - "traefik.http.routers.fakturace-secure.entrypoints=websecure"
+      - "traefik.http.routers.fakturace-secure.tls.certresolver=letsencrypt"
+      - "traefik.http.routers.fakturace-secure.tls.domains[0].main=${DEV_DOMAIN:-dev.example.cz}"
+      - "traefik.http.routers.fakturace-secure.tls.domains[0].sans=*.${DEV_DOMAIN:-dev.example.cz}"
+
+  # MySQL 8.4 – vývojová DB fakturace a testovací fakturace_test_N (zakládají si je testy)
+  mysql:
+    image: mysql:8.4
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_DATABASE: fakturace
+      MYSQL_USER: fakturace
+      MYSQL_PASSWORD: fakturace
+    # log-bin-trust-function-creators: triggery na document_item (neměnnost vystaveného dokladu) bez práva SUPER
+    command: ["--character-set-server=utf8mb4", "--collation-server=utf8mb4_0900_ai_ci", "--log-bin-trust-function-creators=1"]
+    volumes:
+      - mysql-data:/var/lib/mysql
+      - ./docker/mysql-init.sql:/docker-entrypoint-initdb.d/01-grants.sql:ro
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-uroot", "-proot", "--silent"]
+      interval: 3s
+      timeout: 3s
+      retries: 30
+
+  # frontend (Vite): make assets (build), make assets-dev (dev server přes Traefik, HMR přes wss)
+  node:
+    image: node:24-alpine
+    profiles: [assets]
+    user: "${UID:-1000}:${GID:-1000}"
+    working_dir: /app
+    volumes:
+      - .:/app
+    environment:
+      npm_config_cache: /app/node_modules/.npm-cache
+      VITE_ORIGIN: "https://fakturace-vite.${DEV_DOMAIN:-dev.example.cz}"
+      VITE_APP_ORIGIN: "https://fakturace.${DEV_DOMAIN:-dev.example.cz}"
+    networks:
+      - traefik
+      - default
+    labels:
+      - "traefik.enable=true"
+      - "traefik.docker.network=traefik"
+      - "traefik.http.services.fakturace-vite.loadbalancer.server.port=5173"
+      - "traefik.http.routers.fakturace-vite-secure.rule=Host(`fakturace-vite.${DEV_DOMAIN:-dev.example.cz}`)"
+      - "traefik.http.routers.fakturace-vite-secure.entrypoints=websecure"
+      - "traefik.http.routers.fakturace-vite-secure.tls.certresolver=letsencrypt"
+      - "traefik.http.routers.fakturace-vite-secure.tls.domains[0].main=${DEV_DOMAIN:-dev.example.cz}"
+      - "traefik.http.routers.fakturace-vite-secure.tls.domains[0].sans=*.${DEV_DOMAIN:-dev.example.cz}"
+    command: npm run dev
+
+  # E2E (make e2e): samostatná instance aplikace nad DB fakturace_e2e (config/e2e.neon), bez Traefiku
+  app-e2e:
+    profiles: [test]
+    image: fakturace/app:php8.6
+    volumes:
+      - .:/var/www/html
+    environment:
+      # bez Tracy lišty (překrývala by prvky a screenshoty); chyby se logují do var/log
+      NETTE_DEBUG: "0"
+      APP_CONFIG: config/e2e.neon
+      VHOST_PATH: /var/www/html/www
+    depends_on:
+      mysql:
+        condition: service_healthy
+      mailpit:
+        condition: service_started
+
+  # Playwright (tests/e2e): dlouhoběžící sidecar, testy přes docker compose exec
+  playwright:
+    profiles: [test]
+    image: mcr.microsoft.com/playwright:v1.66.1-noble
+    user: "${UID:-1000}:${GID:-1000}"
+    working_dir: /e2e
+    volumes:
+      - ./tests/e2e:/e2e
+      - ./docs/user/screenshots:/screenshots
+    environment:
+      HOME: /tmp
+      npm_config_cache: /e2e/node_modules/.npm-cache
+      BASE_URL: http://app-e2e
+      MAILPIT_URL: http://mailpit:8025
+    depends_on:
+      - app-e2e
+    command: ["tail", "-f", "/dev/null"]
+
+  # SMTP pro vývoj a E2E (aplikace posílá na mailpit:1025, testy čtou API http://mailpit:8025);
+  # webové rozhraní https://fakturace-mail.${DEV_DOMAIN}
+  mailpit:
+    image: axllent/mailpit:v1.27
+    networks:
+      - traefik
+      - default
+    labels:
+      - "traefik.enable=true"
+      - "traefik.docker.network=traefik"
+      - "traefik.http.services.fakturace-mail.loadbalancer.server.port=8025"
+      - "traefik.http.routers.fakturace-mail-secure.rule=Host(`fakturace-mail.${DEV_DOMAIN:-dev.example.cz}`)"
+      - "traefik.http.routers.fakturace-mail-secure.entrypoints=websecure"
+      - "traefik.http.routers.fakturace-mail-secure.tls.certresolver=letsencrypt"
+
+volumes:
+  composer-cache:
+  mysql-data:
+
+networks:
+  traefik:
+    external: true
+    name: traefik

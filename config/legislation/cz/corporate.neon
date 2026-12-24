@@ -1,0 +1,41 @@
+# Právnická osoba – parametry jen k informaci v Daňovém přehledu (nic se z nich nepočítá; daň a náklady řeší účetní)
+
+-
+	key: corporate.tax_rate
+	legal_forms: [legal_entity]
+	value: '0.21'
+	valid_from: '2025-01-01'
+	legal_ref: '§ 21 odst. 1 zákona č. 586/1992 Sb.'
+	source_url: 'https://portal.gov.cz/informace/jaka-je-sazba-dane-z-prijmu-pravnickych-osob-INF-329'
+	note: 'Sazba 21 % platí od 1. 1. 2024; základ daně se zaokrouhluje na celé tisíce Kč dolů'
+-
+	key: corporate.dividend_withholding_rate
+	legal_forms: [legal_entity]
+	value: '0.15'
+	valid_from: '2025-01-01'
+	legal_ref: '§ 36 odst. 2 zákona č. 586/1992 Sb.'
+	source_url: 'https://www.behounek.eu/l/zdaneni-podilu-na-zisku-sro/'
+	note: 'Srážková daň z podílu na zisku vypláceného společníkovi – fyzické osobě (rezidentovi ČR)'
+-
+	key: corporate.advance
+	legal_forms: [legal_entity]
+	value:
+		none_up_to: 30000
+		semiannual_up_to: 150000
+		semiannual_share: '0.40'
+		quarterly_share: '0.25'
+	valid_from: '2025-01-01'
+	legal_ref: '§ 38a odst. 2–4 zákona č. 586/1992 Sb.'
+	source_url: 'https://money.cz/novinky-a-tipy/dane/zalohy-na-dan-z-prijmu/'
+	note: 'Podle poslední známé daňové povinnosti: do 30 000 Kč bez záloh, do 150 000 Kč pololetně 40 %, nad čtvrtletně 25 %'
+-
+	key: corporate.return_deadline_months
+	legal_forms: [legal_entity]
+	value:
+		basic: 3
+		electronic: 4
+		advisor: 6
+	valid_from: '2025-01-01'
+	legal_ref: '§ 136 zákona č. 280/2009 Sb.'
+	source_url: 'https://money.cz/novinky-a-tipy/dane/jak-vyplnit-danove-priznani-pravnickych-osob/'
+	note: 'Měsíce po konci zdaňovacího období: základní lhůta, elektronické podání, daňový poradce nebo povinný audit; daň je splatná v poslední den lhůty'

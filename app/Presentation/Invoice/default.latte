@@ -1,0 +1,63 @@
+{import '../@invoiceBadges.latte'}
+{varType App\Application\Shared\Paginated $result}
+{varType bool $proforma}
+{varType bool $correction}
+{varType string $kindPrefix}
+{var $t = $kindPrefix}
+{block title}{_($t . 'list.title')}{/block}
+{block content}
+<div class="mb-6 flex flex-wrap items-center justify-between gap-3">
+	<h1 class="page-title">{_($t . 'list.title')}</h1>
+	<a n:href="edit" class="btn btn-primary" data-testid="new-document">{icon('plus')} {_($t . 'new')}</a>
+</div>
+<p n:if="$proforma" class="flash flash-info mb-4" data-testid="proforma-hint">{_'ui.proforma.not_tax_document'}</p>
+
+<form n:name="filterForm" class="ajax mb-4 flex flex-wrap items-end gap-3" data-naja-history="replace">
+	<div class="min-w-56 flex-1">
+		<label n:name="q" class="label">{_'ui.invoice.filter.query'}</label>
+		<input n:name="q" class="input" type="search">
+	</div>
+	<div>
+		<label n:name="status" class="label">{_'ui.invoice.filter.status'}</label>
+		<select n:name="status" class="input" data-submit-on-change></select>
+	</div>
+	<div>
+		<label n:name="sent" class="label">{_'ui.invoice.filter.sent'}</label>
+		<select n:name="sent" class="input" data-submit-on-change data-testid="filter-sent"></select>
+	</div>
+	<div n:if="$hasVatRegistration">
+		<label n:name="vat" class="label">{_'ui.invoice.filter.vat_mode'}</label>
+		<select n:name="vat" class="input" data-submit-on-change data-testid="filter-vat"></select>
+	</div>
+	<div>
+		<label n:name="year" class="label">{_'ui.invoice.filter.year'}</label>
+		<select n:name="year" class="input" data-submit-on-change></select>
+	</div>
+	<button n:name="filter" class="btn">{icon('search')} {_'ui.invoice.filter.submit'}</button>
+</form>
+
+<div n:snippet="list" class="card">
+	{if $result->items}
+		{include invoiceTable, invoices: $result->items}
+		<nav n:if="$result->pageCount() > 1" class="flex items-center justify-between px-4 py-3 text-sm" aria-label="{_'ui.common.pagination'}">
+			<span class="text-zinc-500">{_'ui.common.page_of', ['page' => $result->page, 'count' => $result->pageCount(), 'total' => $result->total]}</span>
+			<span class="flex gap-2">
+				<a n:if="$result->page > 1" n:href="this page: $result->page - 1" class="btn btn-sm ajax">{_'ui.common.previous'}</a>
+				<a n:if="$result->page < $result->pageCount()" n:href="this page: $result->page + 1" class="btn btn-sm ajax">{_'ui.common.next'}</a>
+			</span>
+		</nav>
+	{else}
+		<div class="empty-state">
+			{icon('file-text', 'size-8 text-zinc-300')}
+			{if $presenter->status || $presenter->year || $presenter->q || $presenter->sent || $presenter->vat}
+				<p>{_($t . 'list.empty_filtered')}</p>
+				<a n:href="this status: null, year: null, q: null, sent: null, vat: null, page: 1" class="btn">{_'ui.invoice.filter.reset'}</a>
+			{else}
+				<p>{_($t . 'list.empty')}</p>
+				<a n:href="edit" class="btn btn-primary">{icon('plus')} {_($t . 'new_first')}</a>
+				<p n:if="!$proforma" class="mt-2 text-sm text-zinc-500">{_'ui.invoice.list.migrate_hint'} <a n:href=":Import:default" class="text-indigo-600 hover:underline" data-testid="migrate-link">{_'ui.invoice.list.migrate'}</a></p>
+			{/if}
+		</div>
+	{/if}
+</div>
+{/block}

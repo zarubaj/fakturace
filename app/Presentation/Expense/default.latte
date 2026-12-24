@@ -1,0 +1,94 @@
+{import '../@invoiceBadges.latte'}
+{varType App\Application\Shared\Paginated $result}
+{varType int $drafts}
+{block title}{_'ui.expense.list.title'}{/block}
+{block content}
+<div class="mb-6 flex flex-wrap items-center justify-between gap-3">
+	<h1 class="page-title">{_'ui.expense.list.title'}</h1>
+	<div class="flex flex-wrap gap-2">
+		<a n:href=":Import:default direction: received" class="btn" data-testid="import-received">{icon('upload')} {_'ui.expense.import'}</a>
+		<a n:href="edit type: receipt" class="btn" data-testid="new-receipt">{icon('receipt')} {_'ui.expense.new_receipt'}</a>
+		<a n:href="edit" class="btn btn-primary" data-testid="new-received">{icon('plus')} {_'ui.expense.new'}</a>
+	</div>
+</div>
+
+<a n:if="$drafts > 0 && $presenter->status !== 'draft'" n:href="this status: draft, page: 1" class="flash flash-info mb-4 block" data-testid="drafts-hint">{_'ui.expense.list.drafts_hint', ['count' => $drafts]}</a>
+
+<form n:name="filterForm" class="ajax mb-4 flex flex-wrap items-end gap-3" data-naja-history="replace">
+	<div class="min-w-56 flex-1">
+		<label n:name="q" class="label">{_'ui.invoice.filter.query'}</label>
+		<input n:name="q" class="input" type="search">
+	</div>
+	{foreach [status, type, year] as $name}
+		<div>
+			<label n:name="$name" class="label">{_$presenter['filterForm'][$name]->getCaption()}</label>
+			<select n:name="$name" class="input" data-submit-on-change></select>
+		</div>
+	{/foreach}
+	<button n:name="filter" class="btn">{icon('search')} {_'ui.invoice.filter.submit'}</button>
+</form>
+
+<div n:snippet="list" class="card">
+	{if $result->items}
+		<div class="overflow-x-auto">
+			<table class="table" data-testid="received-table">
+				<thead>
+					<tr>
+						<th>{_'ui.expense.number'}</th>
+						<th>{_'ui.expense.supplier'}</th>
+						<th>{_'ui.expense.supplier_number'}</th>
+						<th>{_'ui.expense.received_at'}</th>
+						<th>{_'ui.invoice.due_date'}</th>
+						<th class="amount">{_'ui.expense.total_with_vat'}</th>
+						<th>{_'ui.invoice.form.category'}</th>
+						<th>{_'ui.invoice.state'}</th>
+						<th class="w-8"><span class="sr-only">{_'ui.expense.attachments'}</span></th>
+					</tr>
+				</thead>
+				<tbody>
+					{foreach $result->items as $doc}
+						{varType App\Application\Expense\ReceivedListItemDto $doc}
+						<tr data-received-id="{$doc->id}">
+							<td class="font-medium whitespace-nowrap">
+								<a n:href="detail $doc->id" class="hover:text-indigo-600">
+									<span n:if="$doc->type === 'receipt'" class="text-zinc-400" title="{_'ui.expense.types.receipt'}">{icon('receipt', 'size-4 inline')}</span>
+									{if $doc->number}{$doc->number}{else}<span class="text-zinc-400 italic">{_'ui.expense.status.draft_lower'}</span>{/if}
+								</a>
+							</td>
+							<td class="max-w-64 truncate">{$doc->supplierName ?: '—'}</td>
+							<td class="text-zinc-500">{$doc->supplierNumber ?? '—'}</td>
+							<td class="whitespace-nowrap">{$doc->receivedAt|date}</td>
+							<td class="whitespace-nowrap">{if $doc->type === 'invoice'}{$doc->dueDate|date}{else}—{/if}</td>
+							<td class="amount">{$doc->total|money: $doc->currency}</td>
+							<td class="text-sm text-zinc-500">{$doc->categoryName ?? '—'}</td>
+							<td>
+								{if $doc->status === 'draft'}<span class="badge badge-draft">{_'ui.expense.status.draft'}</span>
+								{else}{include invoiceBadges, status: $doc->status, paymentStatus: $doc->paymentStatus, overdue: $doc->overdue}{/if}
+							</td>
+							<td class="text-zinc-400">{if $doc->attachmentCount > 0}<span title="{_'ui.expense.attachments'}">{icon('paperclip', 'size-4')}</span>{/if}</td>
+						</tr>
+					{/foreach}
+				</tbody>
+			</table>
+		</div>
+		<nav n:if="$result->pageCount() > 1" class="flex items-center justify-between px-4 py-3 text-sm" aria-label="{_'ui.common.pagination'}">
+			<span class="text-zinc-500">{_'ui.common.page_of', ['page' => $result->page, 'count' => $result->pageCount(), 'total' => $result->total]}</span>
+			<span class="flex gap-2">
+				<a n:if="$result->page > 1" n:href="this page: $result->page - 1" class="btn btn-sm ajax">{_'ui.common.previous'}</a>
+				<a n:if="$result->page < $result->pageCount()" n:href="this page: $result->page + 1" class="btn btn-sm ajax">{_'ui.common.next'}</a>
+			</span>
+		</nav>
+	{else}
+		<div class="empty-state">
+			{icon('inbox', 'size-8 text-zinc-300')}
+			{if $presenter->status || $presenter->year || $presenter->q || $presenter->type}
+				<p>{_'ui.invoice.list.empty_filtered'}</p>
+				<a n:href="this status: null, year: null, q: null, type: null, page: 1" class="btn">{_'ui.invoice.filter.reset'}</a>
+			{else}
+				<p>{_'ui.expense.list.empty'}</p>
+				<a n:href="edit" class="btn btn-primary">{icon('plus')} {_'ui.expense.new'}</a>
+			{/if}
+		</div>
+	{/if}
+</div>
+{/block}

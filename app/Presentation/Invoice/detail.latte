@@ -1,0 +1,452 @@
+{import '../@invoiceBadges.latte'}
+{import '../@fields.latte'}
+{varType App\Application\Invoice\InvoiceDto $invoice}
+{varType bool $openIssue}
+{varType App\Application\Shared\AuditEntryDto[] $audit}
+{varType bool|null $integrity}
+{varType string|null $nextNumber}
+{varType bool $missingQr}
+{varType App\Application\Mail\DocumentDeliveryDto[] $deliveries}
+{varType App\Application\Mail\EmailDraftDto|null $emailDraft}
+{varType bool $openSend}
+{varType bool $proforma}
+{varType bool $correction}
+{varType string $kindPrefix}
+{varType bool $canCorrect}
+{varType string|null $blockingReason}
+{varType DateTimeImmutable|null $vatDeadline}
+{varType bool $vatDeadlineNear}
+{varType bool $openInvoice}
+{var $t = $kindPrefix}
+{block title}{$invoice->number ?? ('ui.invoice.status.draft'|translate)}{/block}
+{block content}
+{var $c = $invoice->currency}
+<div class="mb-6 flex flex-wrap items-start justify-between gap-3">
+	<div class="flex items-center gap-3">
+		<a n:href="default" class="btn btn-ghost" aria-label="{_'ui.common.back'}">{icon('arrow-left')}</a>
+		<div>
+			<h1 class="page-title" data-testid="invoice-number">{_($t . 'detail.title')} {$invoice->number ?? ('ui.invoice.status.draft_lower'|translate)}</h1>
+			<p class="mt-1 flex flex-wrap items-center gap-2" data-testid="invoice-badges">
+				{include invoiceBadges, status: $invoice->status, paymentStatus: $invoice->paymentStatus, overdue: $invoice->overdue, type: $invoice->type, settled: $invoice->isSettled()}
+				<span n:if="$invoice->isImported()" class="badge badge-draft inline-flex items-center gap-1" data-testid="invoice-imported" title="{_'ui.invoice.detail.imported_hint'}">{icon('upload', 'size-3')} {_'ui.invoice.detail.imported'}</span>
+				{if $invoice->status !== 'draft'}
+					{if $invoice->isSent()}
+						<span class="badge badge-paid inline-flex items-center gap-1" data-testid="invoice-sent" title="{_'ui.invoice.sent_at', ['date' => ($invoice->sentAt|dateTime)]}">{icon('mail-check', 'size-3')} {_'ui.invoice.sent_at', ['date' => ($invoice->sentAt|date)]}</span>
+					{else}
+						<span class="badge badge-draft inline-flex items-center gap-1" data-testid="invoice-not-sent">{icon('mail', 'size-3')} {_'ui.invoice.not_sent'}</span>
+					{/if}
+					<span n:if="$invoice->lockedAt !== null" class="badge badge-draft inline-flex items-center gap-1" data-testid="invoice-locked" title="{_'ui.invoice.locked'}">{icon('lock', 'size-3')}</span>
+				{/if}
+			</p>
+		</div>
+	</div>
+	<div class="flex flex-wrap gap-2">
+		{if $invoice->status === 'draft'}
+			<a n:href="edit $invoice->id" class="btn">{icon('pencil')} {_'ui.common.edit'}</a>
+			<a n:href="pdf $invoice->id" class="btn" target="_blank">{icon('eye')} {_'ui.invoice.detail.preview_pdf'}</a>
+			<button type="button" class="btn btn-ghost text-rose-600" data-dialog-open="delete-dialog">{icon('trash')} {_'ui.common.delete'}</button>
+			<button type="button" class="btn btn-primary" data-dialog-open="issue-dialog" data-testid="issue-button">{icon('send')} {_'ui.invoice.issue.button'}</button>
+		{else}
+			{* hlavní akce; ostatní v nabídce „Další akce“ *}
+			<a n:href="pdf $invoice->id, download: true" class="btn" data-testid="pdf-download">{icon('download')} {_'ui.invoice.detail.download_pdf'}</a>
+			{if $invoice->status === 'issued' && !$invoice->isSettled()}
+				{if $invoice->isEditable()}
+					<a n:href="edit $invoice->id" class="btn" data-testid="edit-issued">{icon('pencil')} {_'ui.common.edit'}</a>
+				{else}
+					<button type="button" class="btn" data-dialog-open="unlock-dialog" data-testid="unlock-button">{icon('lock-open')} {_'ui.invoice.detail.unlock'}</button>
+				{/if}
+				<a n:if="$invoice->remainingAmount !== '0.00'" n:href="markPaid!" class="btn" data-testid="mark-paid">{icon('circle-check')} {_'ui.payment.mark_paid'}</a>
+				<button n:if="$proforma" type="button" n:class="btn, $invoice->awaitsInvoice() ? btn-primary" data-dialog-open="invoice-dialog" data-testid="invoice-from-proforma">{icon('file-text')} {_'ui.proforma.invoice.button'}</button>
+			{/if}
+			<a n:if="$invoice->relatedDocumentId && $invoice->relatedDocumentType === 'invoice'" n:href="detail $invoice->relatedDocumentId, kind: invoice" class="btn btn-primary" data-testid="proforma-invoice-link">{icon('file-text')} {_'ui.proforma.invoice_link', ['number' => $invoice->relatedDocumentNumber]}</a>
+			{if $emailDraft !== null}
+				{if $emailDraft->mailUsable}
+					<button type="button" class="btn btn-primary" data-dialog-open="send-dialog" data-testid="send-button">{icon('mail')} {_'ui.invoice.detail.send_email'}</button>
+				{else}
+					<a n:href=":Settings:mail" class="btn btn-primary" title="{_'ui.invoice.send.not_configured'}" data-testid="send-configure">{icon('mail')} {_'ui.invoice.detail.send_email'}</a>
+				{/if}
+			{/if}
+			<div class="relative" x-data="{ open: false }" @click.outside="open = false">
+				<button type="button" class="btn" @click="open = !open" :aria-expanded="open" aria-label="{_'ui.invoice.detail.more'}" data-testid="more-actions">{icon('ellipsis')} {_'ui.invoice.detail.more'} {icon('chevron-down')}</button>
+				<div x-show="open" x-cloak class="card absolute right-0 z-40 mt-1 w-72 p-1" data-testid="more-actions-menu">
+					<button n:if="$emailDraft !== null && !$invoice->locked" type="button" class="nav-link w-full" @click="open = false; document.getElementById('mark-sent-dialog').showModal()" data-testid="mark-sent-button">{icon('check')} {_'ui.invoice.detail.mark_sent'}</button>
+					<a n:if="$invoice->status === 'issued' && $invoice->isEditable()" n:href="refreshSupplier!" class="nav-link" data-confirm="{_'ui.invoice.detail.refresh_supplier_confirm'}" data-testid="refresh-supplier">{icon('refresh')} {_'ui.invoice.detail.refresh_supplier'}</a>
+					<a n:if="$invoice->status !== 'draft' && $invoice->contactId" n:href=":Recurring:edit from: $invoice->id, kind: $invoice->type" class="nav-link" data-testid="create-recurring">{icon('refresh')} {_'ui.recurring.create_from'}</a>
+					<a n:if="$invoice->sourceFilename" n:href="source $invoice->id" class="nav-link" data-testid="source-download" title="{$invoice->sourceFilename}">{icon('download')} {_'ui.invoice.detail.download_source', ['format' => strtoupper($invoice->importFormat ?? '')]}</a>
+					<button n:if="$canCorrect" type="button" class="nav-link w-full" @click="open = false; document.getElementById('correction-dialog').showModal()" data-testid="correction-button">{icon('file-text')} {_'ui.correction.action'}</button>
+					<button n:if="$invoice->status === 'issued' && !$invoice->isSettled() && !($canCorrect && $invoice->locked)" type="button" class="nav-link w-full text-rose-600" @click="open = false; document.getElementById('cancel-dialog').showModal()" data-testid="cancel-button">{icon('ban')} {_($t . 'cancel.button')}</button>
+					<button n:if="$invoice->status === 'issued' && $invoice->isEditable() && !$invoice->payments && (!$proforma || !$invoice->isSent())" type="button" class="nav-link w-full text-rose-600" @click="open = false; document.getElementById('delete-issued-dialog').showModal()" data-testid="delete-issued-button">{icon('trash')} {_($t . 'delete_issued.button')}</button>
+				</div>
+			</div>
+		{/if}
+	</div>
+</div>
+<div n:if="$proforma" class="flash flash-info mb-4" data-testid="proforma-hint">{_'ui.proforma.not_tax_document'}</div>
+<div n:if="$invoice->isSettled()" class="flash flash-success mb-4" data-testid="proforma-settled">
+	{_'ui.proforma.settled_info', ['number' => $invoice->relatedDocumentNumber, 'date' => ($invoice->settledAt|dateTime), 'amount' => ($invoice->settledAmount|money: $c)]}
+</div>
+<div n:if="$invoice->awaitsInvoice()" n:class="flash, mb-4, $vatDeadlineNear ? flash-error : flash-warning" data-testid="proforma-awaits-invoice">
+	{_'ui.proforma.awaits_invoice'}
+	{if $blockingReason}{_'ui.proforma.reason.' . $blockingReason}{/if}
+	<span n:if="$vatDeadline">{_'ui.proforma.vat_deadline', ['date' => ($vatDeadline->format('Y-m-d')|date)]}</span>
+</div>
+<div n:if="$vatDeadline && $invoice->isDraft()" n:class="flash, mb-4, $vatDeadlineNear ? flash-error : flash-warning" data-testid="vat-deadline">
+	{_'ui.vat.deadline', ['date' => ($vatDeadline->format('Y-m-d')|date)]}
+</div>
+<div n:if="$identificationDuty" class="flash flash-warning mb-4" data-testid="identification-duty">
+	{_'ui.vat.identification_duty'} <a n:href=":Settings:company#vat" class="font-medium underline">{_'ui.vat.identification_duty_link'}</a>
+</div>
+<div n:if="$correction && $invoice->relatedDocumentId" class="flash flash-info mb-4" data-testid="correction-original">
+	{_'ui.correction.original'} <a n:href="detail $invoice->relatedDocumentId, kind: invoice" class="font-medium underline">{$invoice->relatedDocumentNumber}</a>{if $invoice->correctionReason} – {$invoice->correctionReason}{/if}
+	<span n:if="$invoice->status === 'issued'" class="block text-xs">{_'ui.correction.refund_hint'}</span>
+</div>
+<div n:if="$invoice->corrections" class="flash flash-info mb-4" data-testid="invoice-corrections">
+	{_'ui.correction.list_on_invoice'}:
+	{foreach $invoice->corrections as $corr}<a n:href="detail $corr->id, kind: correction" class="font-medium underline">{$corr->number ?? ('ui.invoice.status.draft'|translate)}</a> ({$corr->total|money: $invoice->currency}){sep}, {/sep}{/foreach}
+</div>
+<div n:if="$canCorrect && $invoice->locked" class="flash flash-info mb-4" data-testid="correction-hint">{_'ui.correction.action_hint'}</div>
+<div n:if="$invoice->isFromProforma()" class="flash flash-info mb-4" data-testid="invoice-from-proforma-info">
+	{_'ui.proforma.from_proforma'} <a n:href="detail $invoice->relatedDocumentId, kind: proforma" class="font-medium underline">{$invoice->relatedDocumentNumber}</a>
+</div>
+<div n:if="$invoice->status === 'issued' && $invoice->isEditable() && !$invoice->isSettled()" class="flash flash-info mb-4" data-testid="editable-hint">{_'ui.invoice.unlocked_hint'}</div>
+
+<div n:if="$invoice->status === 'cancelled'" class="flash flash-warning mb-4">
+	{if $proforma}
+		{_'ui.proforma.detail.cancelled_info', ['date' => ($invoice->cancelledAt|dateTime)]}{if $invoice->cancelledReason}: {$invoice->cancelledReason}{/if}
+	{else}
+		{_'ui.invoice.detail.cancelled_info', ['date' => ($invoice->cancelledAt|dateTime), 'reason' => $invoice->cancelledReason]}
+	{/if}
+</div>
+<div n:if="$invoice->paymentStatus === 'overpaid'" class="flash flash-warning mb-4">{_'ui.payment.overpaid_warning'}</div>
+<div n:if="$missingQr && $invoice->status === 'draft'" class="flash flash-info mb-4">{_($t . 'detail.missing_iban')}</div>
+
+<div class="grid gap-6 lg:grid-cols-3">
+	<div class="space-y-6 lg:col-span-2">
+		<div class="grid gap-4 sm:grid-cols-2">
+			<section class="card card-body">
+				<h2 class="mb-2 text-xs font-medium tracking-wide text-zinc-500 uppercase">{_'ui.invoice.supplier'}</h2>
+				{include party, party: $invoice->supplier->party}
+				<p class="mt-2 text-xs text-zinc-500">{$invoice->supplier->registryText}</p>
+			</section>
+			<section class="card card-body">
+				<h2 class="mb-2 text-xs font-medium tracking-wide text-zinc-500 uppercase">{_'ui.invoice.customer'}</h2>
+				{include party, party: $invoice->customer}
+				<a n:if="$invoice->contactId" n:href=":Contact:edit $invoice->contactId" class="mt-2 inline-block text-xs text-indigo-600 hover:underline">{_'ui.invoice.detail.open_contact'}</a>
+			</section>
+		</div>
+
+		<section class="card">
+			<div class="overflow-x-auto">
+				<table class="table" data-testid="invoice-items">
+					<thead>
+						<tr>
+							<th>{_'ui.invoice.item.name'}</th>
+							<th class="amount">{_'ui.invoice.item.quantity'}</th>
+							<th class="amount">{_'ui.invoice.item.unit_price'}</th>
+							<th class="amount">{_'ui.invoice.item.line_total'}</th>
+						</tr>
+					</thead>
+					<tbody>
+						<tr n:foreach="$invoice->items as $item">
+							<td>{$item->name}<span n:if="$item->categoryName" class="block text-xs text-zinc-500" data-testid="item-category">{$item->categoryName}</span></td>
+							<td class="amount">{$item->quantity|quantity} {$item->unit !== '-' ? $item->unit}</td>
+							<td class="amount">{$item->unitPrice|money: $c}</td>
+							<td class="amount">{$item->lineTotal|money: $c}</td>
+						</tr>
+					</tbody>
+				</table>
+			</div>
+			<dl class="ml-auto max-w-sm space-y-1 p-4 text-sm">
+				{if $invoice->vatSummary}
+					<div class="flex justify-between"><dt class="text-zinc-500">{_'ui.invoice.subtotal'}</dt><dd class="amount">{$invoice->subtotal|money: $c}</dd></div>
+					<div n:foreach="$invoice->vatSummary as $v" class="flex justify-between" data-testid="invoice-vat-line"><dt class="text-zinc-500">{_'ui.vat.line', [rate => $v->vatRate, base => ($v->base|money: $c)]}</dt><dd class="amount">{$v->vat|money: $c}</dd></div>
+				{/if}
+				{if $invoice->roundingAdjustment !== '0.00'}
+					<div n:if="!$invoice->vatSummary" class="flex justify-between"><dt class="text-zinc-500">{_'ui.invoice.subtotal'}</dt><dd class="amount">{$invoice->subtotal|money: $c}</dd></div>
+					<div class="flex justify-between"><dt class="text-zinc-500">{_'ui.invoice.rounding'}</dt><dd class="amount">{$invoice->roundingAdjustment|money: $c}</dd></div>
+				{/if}
+				<div class="flex justify-between border-t border-zinc-200 pt-2 text-base font-semibold dark:border-zinc-800">
+					<dt>{_'ui.invoice.total'}</dt><dd class="amount" data-testid="invoice-total">{$invoice->total|money: $c}</dd>
+				</div>
+				<div n:if="$invoice->status !== 'draft'" class="flex justify-between"><dt class="text-zinc-500">{_'ui.invoice.paid'}</dt><dd class="amount">{$invoice->paidAmount|money: $c}</dd></div>
+				<div n:if="$invoice->status === 'issued'" class="flex justify-between"><dt class="text-zinc-500">{_'ui.invoice.remaining'}</dt><dd class="amount" data-testid="invoice-remaining">{$invoice->remainingAmount|money: $c}</dd></div>
+				<div n:if="$invoice->vatTotalNative !== null" class="flex justify-between text-xs text-zinc-500" data-testid="invoice-vat-native"><dt>{_'ui.vat.total_native'}</dt><dd class="amount">{$invoice->vatTotalNative|money: 'CZK'}</dd></div>
+				{if $c !== 'CZK'}
+					<div class="flex justify-between text-xs text-zinc-500" data-testid="invoice-native"><dt>{_'ui.invoice.native_total', ['rate' => str_replace('.', ',', rtrim(rtrim($invoice->exchangeRate, '0'), '.'))]}</dt><dd class="amount">{$invoice->nativeTotal|money: 'CZK'}</dd></div>
+				{/if}
+			</dl>
+		</section>
+
+		{if $invoice->status !== 'draft'}
+		<section class="card" data-testid="deliveries">
+			<div class="border-b border-zinc-200 px-4 py-3 dark:border-zinc-800"><h2 class="card-title">{_'ui.invoice.detail.deliveries'}</h2></div>
+			{if $deliveries}
+				<table class="table">
+					<thead><tr><th>{_'ui.invoice.delivery.sent_at'}</th><th>{_'ui.invoice.delivery.method_label'}</th><th>{_'ui.invoice.delivery.recipients'}</th><th></th></tr></thead>
+					<tbody>
+						<tr n:foreach="$deliveries as $d">
+							<td class="whitespace-nowrap">{$d->sentAt|dateTime}</td>
+							<td>
+								<span n:class="badge, $d->status === 'failed' ? badge-overdue : badge-draft">{_'ui.invoice.delivery.method.' . $d->method}{if $d->status === 'failed'} – {_'ui.invoice.delivery.status.failed'}{/if}</span>
+								<span n:if="$d->templateType" class="ml-1 text-xs text-zinc-500">{_'ui.invoice.template_type.' . $d->templateType}</span>
+							</td>
+							<td class="text-sm">{implode(', ', $d->recipients)}{if $d->note} <span class="text-zinc-500">{$d->note}</span>{/if}
+								<p n:if="$d->error" class="text-xs text-rose-600">{$d->error}</p></td>
+							<td class="w-10"><button n:if="$d->method === 'email'" type="button" class="btn btn-ghost btn-sm" data-dialog-open="delivery-dialog-{$d->id}" aria-label="{_'ui.invoice.detail.delivery_detail'}" data-testid="delivery-show">{icon('eye')}</button></td>
+						</tr>
+					</tbody>
+				</table>
+			{else}
+				<p class="px-4 py-6 text-sm text-zinc-500">{_'ui.invoice.detail.deliveries_empty'}</p>
+			{/if}
+		</section>
+		<section class="card" data-testid="payments">
+			<div class="flex items-center justify-between border-b border-zinc-200 px-4 py-3 dark:border-zinc-800">
+				<h2 class="card-title">{_'ui.payment.title'}</h2>
+				<div class="flex gap-2">
+					<button n:if="$offsetCandidates" type="button" class="btn btn-sm" data-dialog-open="offset-dialog" data-testid="offset-button">{icon('arrow-left')} {_'ui.correction.offset.button'}</button>
+					<button n:if="$invoice->status === 'issued' && !$invoice->isSettled()" type="button" class="btn btn-sm" data-dialog-open="payment-dialog" data-testid="add-payment">{icon('plus')} {_'ui.payment.add'}</button>
+				</div>
+			</div>
+			{if $invoice->payments}
+				<table class="table">
+					<thead><tr><th>{_'ui.payment.paid_on'}</th><th>{_'ui.payment.note'}</th><th class="amount">{_'ui.payment.amount'}</th><th></th></tr></thead>
+					<tbody>
+						<tr n:foreach="$invoice->payments as $payment">
+							<td>{$payment->paidOn|date}</td>
+							<td class="text-zinc-500">{$payment->note}
+								<a n:if="$payment->bankTransactionId" n:href=":Bank:detail $payment->bankTransactionId" class="badge badge-unpaid" data-testid="payment-from-bank">{icon('landmark', 'size-3')} {_'ui.payment.from_bank'}</a></td>
+							<td class="amount">{$payment->amount|money: $payment->currency}<span n:if="$payment->currency !== 'CZK'" class="block text-xs text-zinc-500" data-testid="payment-native">{$payment->nativeAmount|money: 'CZK'}</span></td>
+							<td class="w-10">
+								<a n:if="!$payment->fromBankTransaction && $invoice->status === 'issued'" n:href="deletePayment! paymentId: $payment->id"
+									class="btn btn-ghost btn-sm text-rose-600" data-confirm="{_'ui.payment.delete_confirm'}" aria-label="{_'ui.common.delete'}">{icon('trash')}</a>
+							</td>
+						</tr>
+					</tbody>
+				</table>
+			{else}
+				<p n:if="$invoice->isSettled()" class="px-4 py-6 text-sm text-zinc-500" data-testid="payments-moved">{_'ui.proforma.payments_moved', ['number' => $invoice->relatedDocumentNumber]}</p>
+				<p n:if="!$invoice->isSettled()" class="px-4 py-6 text-sm text-zinc-500">{_'ui.payment.empty'}</p>
+			{/if}
+		</section>
+		{/if}
+	</div>
+
+	<aside class="space-y-6">
+		<section class="card card-body">
+			<dl class="dl-grid">
+				<dt>{_'ui.invoice.issue_date'}</dt><dd>{$invoice->issueDate|date}</dd>
+				{if $invoice->taxableSupplyDate}<dt>{_'ui.invoice.taxable_supply_date'}</dt><dd data-testid="invoice-duzp">{$invoice->taxableSupplyDate|date}</dd>{/if}
+				<dt>{_'ui.vat.mode.label'}</dt><dd data-testid="invoice-vat-mode">{_'ui.vat.mode.' . $invoice->vatMode}{if $invoice->exemptionReason} – {$invoice->exemptionReason}{/if}</dd>
+				<dt>{_'ui.invoice.due_date'}</dt><dd>{$invoice->dueDate|date}</dd>
+				<dt n:if="$invoice->periodFrom">{_'ui.invoice.edit.period'}</dt><dd n:if="$invoice->periodFrom" data-testid="invoice-period">{$invoice->periodFrom|date} – {$invoice->periodTo|date}</dd>
+				<dt>{_'ui.invoice.form.payment_method'}</dt><dd>{$invoice->paymentMethodLabel ?? '—'}</dd>
+				{if $invoice->supplier->bankAccountNumber}
+					<dt>{_'ui.invoice.bank_account'}</dt><dd>{$invoice->supplier->bankAccountNumber}/{$invoice->supplier->bankCode}</dd>
+				{/if}
+				<dt>{_'ui.invoice.variable_symbol'}</dt><dd>{$invoice->variableSymbol ?? '—'}</dd>
+				<dt>{_'ui.invoice.form.category'}</dt><dd data-testid="invoice-category">{$invoice->categoryName ?? '—'}</dd>
+				<dt n:if="$invoice->constantSymbol">{_'ui.invoice.constant_symbol'}</dt><dd n:if="$invoice->constantSymbol">{$invoice->constantSymbol}</dd>
+				<dt n:if="$invoice->specificSymbol">{_'ui.invoice.specific_symbol'}</dt><dd n:if="$invoice->specificSymbol">{$invoice->specificSymbol}</dd>
+				<dt n:if="$invoice->issuedAt">{$invoice->isImported() ? ('ui.invoice.imported_at'|translate) : ('ui.invoice.issued_at'|translate)}</dt><dd n:if="$invoice->issuedAt">{$invoice->issuedAt|dateTime}</dd>
+			</dl>
+			<p n:if="$integrity !== null" n:class="mt-3, flex, items-center, gap-1.5, text-xs, $integrity ? text-emerald-600 : text-rose-600" data-testid="integrity">
+				{icon($integrity ? 'shield-check' : 'ban')}
+				{$integrity ? ('ui.invoice.detail.integrity_ok'|translate) : ('ui.invoice.detail.integrity_failed'|translate)}
+			</p>
+		</section>
+
+		<section class="card card-body">
+			<h2 class="card-title mb-3">{_'ui.invoice.detail.internal'}</h2>
+			{include '../@form.latte', form: $presenter['metaForm']}
+		</section>
+
+		<section class="card card-body">
+			<h2 class="card-title mb-3">{_'ui.invoice.detail.history'}</h2>
+			<ol class="space-y-2 text-xs" data-testid="audit">
+				<li n:foreach="$audit as $entry" class="flex gap-2">
+					<span class="whitespace-nowrap text-zinc-400">{$entry->createdAt|dateTime}</span>
+					<span>{_'ui.audit.' . $entry->action} <span class="text-zinc-400">· {$entry->userName ?? (('ui.audit.channel.' . $entry->channel)|translate)}</span></span>
+				</li>
+			</ol>
+		</section>
+	</aside>
+</div>
+
+{* dialogy *}
+{* odeslané e-maily – přesně odeslaný obsah *}
+<dialog n:foreach="$deliveries as $d" n:if="$d->method === 'email'" id="delivery-dialog-{$d->id}" class="dialog dialog-wide" data-testid="delivery-dialog" x-data="{ tab: 'html' }">
+	<div class="flex items-center justify-between border-b border-zinc-200 px-5 py-3 dark:border-zinc-800">
+		<h2 class="card-title">{_'ui.invoice.detail.delivery_detail'} <span n:class="badge, ml-2, $d->status === 'failed' ? badge-overdue : badge-paid">{_'ui.invoice.delivery.status.' . $d->status}</span></h2>
+		<button type="button" class="btn btn-ghost btn-sm" data-dialog-close aria-label="{_'ui.common.close'}">{icon('x')}</button>
+	</div>
+	<dl class="dl-grid border-b border-zinc-200 px-5 py-3 text-sm dark:border-zinc-800">
+		<dt>{_'ui.invoice.delivery.sent_at'}</dt><dd>{$d->sentAt|dateTime}{if $d->userName} · {$d->userName}{/if}</dd>
+		<dt n:if="$d->templateType">{_'ui.invoice.send.template'}</dt><dd n:if="$d->templateType">{_'ui.invoice.template_type.' . $d->templateType}</dd>
+		<dt>{_'ui.invoice.delivery.recipients'}</dt><dd>{implode(', ', $d->recipients)}</dd>
+		<dt n:if="$d->cc">{_'ui.invoice.delivery.cc'}</dt><dd n:if="$d->cc">{implode(', ', $d->cc)}</dd>
+		<dt n:if="$d->bcc">{_'ui.invoice.delivery.bcc'}</dt><dd n:if="$d->bcc">{implode(', ', $d->bcc)}</dd>
+		<dt>{_'ui.invoice.delivery.subject'}</dt><dd data-testid="delivery-subject">{$d->subject}</dd>
+		<dt n:if="$d->attachmentFilename">{_'ui.invoice.delivery.attachment'}</dt><dd n:if="$d->attachmentFilename">{$d->attachmentFilename}</dd>
+		<dt n:if="$d->error">{_'ui.invoice.delivery.error'}</dt><dd n:if="$d->error" class="text-rose-600">{$d->error}</dd>
+	</dl>
+	<nav class="subnav px-5 pt-3">
+		<button type="button" :class="tab === 'html' && 'active'" @click="tab = 'html'">{_'ui.mail.preview_html'}</button>
+		<button type="button" :class="tab === 'text' && 'active'" @click="tab = 'text'">{_'ui.mail.preview_text'}</button>
+	</nav>
+	<iframe x-show="tab === 'html'" sandbox class="h-96 w-full bg-white" title="{_'ui.mail.preview_html'}" srcdoc="{$d->bodyHtml|htmlDocument}"></iframe>
+	<pre x-show="tab === 'text'" x-cloak class="h-96 overflow-auto p-5 text-xs whitespace-pre-wrap">{$d->bodyText}</pre>
+</dialog>
+{if $invoice->status === 'draft'}
+<dialog id="issue-dialog" class="dialog" n:attr="data-open-on-load => $openIssue ? 1">
+	<div class="flex items-center justify-between border-b border-zinc-200 px-5 py-3 dark:border-zinc-800">
+		<h2 class="card-title">{_($t . 'issue.title')}</h2>
+		<button type="button" class="btn btn-ghost btn-sm" data-dialog-close aria-label="{_'ui.common.close'}" data-testid="dialog-close">{icon('x')}</button>
+	</div>
+	<div class="p-5">
+		<p class="mb-4 text-sm" data-testid="next-number">
+			{if $nextNumber}{_'ui.invoice.issue.will_get', ['number' => $nextNumber]}{else}{_($t . 'issue.no_series')}{/if}
+		</p>
+		<p n:if="$missingQr" class="flash flash-info mb-4">{_($t . 'detail.missing_iban')}</p>
+		<p class="mb-4 text-xs text-zinc-500">{_($t . 'issue.immutable_hint')}</p>
+		{include '../@form.latte', form: $presenter['issueForm']}
+	</div>
+</dialog>
+<dialog id="delete-dialog" class="dialog">
+	<div class="p-5">
+		<p class="mb-4 text-sm">{_'ui.invoice.delete_confirm'}</p>
+		<div class="flex justify-end gap-2">
+			<button type="button" class="btn" data-dialog-close>{_'ui.common.cancel'}</button>
+			<a n:href="delete!" class="btn btn-danger">{icon('trash')} {_'ui.common.delete'}</a>
+		</div>
+	</div>
+</dialog>
+{/if}
+{if $invoice->status !== 'draft' && $emailDraft !== null}
+<dialog id="send-dialog" class="dialog dialog-wide" n:attr="data-open-on-load => $openSend ? 1" data-testid="send-dialog">
+	<div class="flex items-center justify-between border-b border-zinc-200 px-5 py-3 dark:border-zinc-800">
+		<h2 class="card-title">{_($t . 'send.title')}</h2>
+		<button type="button" class="btn btn-ghost btn-sm" data-dialog-close aria-label="{_'ui.common.close'}">{icon('x')}</button>
+	</div>
+	<div n:snippet="sendDialog" class="p-5">
+		{var $sendForm = $presenter['sendForm']}
+		<form n:name="sendForm" class="ajax space-y-3" novalidate data-naja-force-redirect>
+			<div n:if="$sendForm->getOwnErrors()" class="flash flash-error" role="alert"><p n:foreach="$sendForm->getOwnErrors() as $error">{$error}</p></div>
+			<div class="flex flex-wrap items-end gap-2">
+				<div class="flex-1">{include field, control: $sendForm['templateType']}</div>
+				<button n:name="$sendForm['reload']" class="btn" data-testid="send-reload">{icon('refresh')} {_'ui.invoice.send.reload'}</button>
+			</div>
+			{include field, control: $sendForm['to']}
+			<div class="grid gap-3 sm:grid-cols-2">
+				{include field, control: $sendForm['cc']}
+				{include field, control: $sendForm['bcc']}
+			</div>
+			{include field, control: $sendForm['subject']}
+			{include field, control: $sendForm['bodyHtml']}
+			{include field, control: $sendForm['bodyText']}
+			{include field, control: $sendForm['attachPdf']}
+			<div class="flex justify-end gap-2">
+				<button type="button" class="btn" data-dialog-close>{_'ui.common.cancel'}</button>
+				<button n:name="$sendForm['send']" class="btn btn-primary" data-testid="send-submit">{icon('mail')} {_'ui.invoice.send.submit'}</button>
+			</div>
+		</form>
+	</div>
+</dialog>
+<dialog n:if="!$invoice->locked" id="mark-sent-dialog" class="dialog" n:attr="data-open-on-load => $presenter['markSentForm']->hasErrors() ? 1">
+	<div class="flex items-center justify-between border-b border-zinc-200 px-5 py-3 dark:border-zinc-800">
+		<h2 class="card-title">{_'ui.invoice.mark_sent.title'}</h2>
+		<button type="button" class="btn btn-ghost btn-sm" data-dialog-close aria-label="{_'ui.common.close'}" data-testid="dialog-close">{icon('x')}</button>
+	</div>
+	<div class="p-5">
+		<p class="mb-4 text-sm text-zinc-500">{_'ui.invoice.mark_sent.hint'}</p>
+		{include '../@form.latte', form: $presenter['markSentForm']}
+	</div>
+</dialog>
+{/if}
+{if $invoice->status === 'issued'}
+<dialog n:if="$invoice->isEditable() && !$invoice->payments" id="delete-issued-dialog" class="dialog" data-testid="delete-issued-dialog">
+	<div class="flex items-center justify-between border-b border-zinc-200 px-5 py-3 dark:border-zinc-800">
+		<h2 class="card-title">{_($t . 'delete_issued.title')}</h2>
+		<button type="button" class="btn btn-ghost btn-sm" data-dialog-close aria-label="{_'ui.common.close'}" data-testid="dialog-close">{icon('x')}</button>
+	</div>
+	<div class="p-5">
+		<p class="flash flash-warning mb-4">{_($t . 'delete_issued.warning'), ['number' => $invoice->number]}</p>
+		<p class="mb-4 text-xs text-zinc-500">{_($t . 'delete_issued.hint')}</p>
+		<div class="flex justify-end gap-2">
+			<button type="button" class="btn" data-dialog-close>{_'ui.common.cancel'}</button>
+			<a n:href="delete!" class="btn btn-danger" data-testid="delete-issued-confirm">{icon('trash')} {_($t . 'delete_issued.confirm')}</a>
+		</div>
+	</div>
+</dialog>
+<dialog n:if="!$invoice->isEditable()" id="unlock-dialog" class="dialog" n:attr="data-open-on-load => $presenter['unlockForm']->hasErrors() ? 1" data-testid="unlock-dialog">
+	<div class="flex items-center justify-between border-b border-zinc-200 px-5 py-3 dark:border-zinc-800">
+		<h2 class="card-title">{_'ui.invoice.unlock.title'}</h2>
+		<button type="button" class="btn btn-ghost btn-sm" data-dialog-close aria-label="{_'ui.common.close'}" data-testid="dialog-close">{icon('x')}</button>
+	</div>
+	<div class="p-5">
+		<p class="flash flash-warning mb-4">{_'ui.invoice.unlock.warning', ['date' => ($invoice->sentAt|dateTime)]}</p>
+		{include '../@form.latte', form: $presenter['unlockForm']}
+	</div>
+</dialog>
+<dialog n:if="$proforma" id="invoice-dialog" class="dialog" n:attr="data-open-on-load => $openInvoice ? 1">
+	<div class="flex items-center justify-between border-b border-zinc-200 px-5 py-3 dark:border-zinc-800">
+		<h2 class="card-title">{_'ui.proforma.invoice.title'}</h2>
+		<button type="button" class="btn btn-ghost btn-sm" data-dialog-close aria-label="{_'ui.common.close'}" data-testid="dialog-close">{icon('x')}</button>
+	</div>
+	<div class="p-5">
+		<p class="mb-3 text-sm">{_'ui.proforma.invoice.hint'}</p>
+		<p n:if="!in_array($invoice->paymentStatus, ['paid', 'overpaid'], true)" class="flash flash-warning mb-3" data-testid="invoice-unpaid-hint">{_'ui.proforma.invoice.unpaid_hint'}</p>
+		<p n:if="$blockingReason === 'customer_changed'" class="flash flash-warning mb-3">{_'ui.proforma.invoice.customer_changed_hint', ['name' => $invoice->customer->name, 'ico' => $invoice->customer->ico ?? '—']}</p>
+		{include '../@form.latte', form: $presenter['invoiceFromProformaForm']}
+	</div>
+</dialog>
+<dialog id="payment-dialog" class="dialog" n:attr="data-open-on-load => $presenter['paymentForm']->hasErrors() ? 1">
+	<div class="flex items-center justify-between border-b border-zinc-200 px-5 py-3 dark:border-zinc-800">
+		<h2 class="card-title">{_'ui.payment.add'}</h2>
+		<button type="button" class="btn btn-ghost btn-sm" data-dialog-close aria-label="{_'ui.common.close'}" data-testid="dialog-close">{icon('x')}</button>
+	</div>
+	<div class="p-5">{include '../@form.latte', form: $presenter['paymentForm']}</div>
+</dialog>
+<dialog n:if="$offsetCandidates" id="offset-dialog" class="dialog" n:attr="data-open-on-load => $openOffset ? 1" data-testid="offset-dialog">
+	<div class="flex items-center justify-between border-b border-zinc-200 px-5 py-3 dark:border-zinc-800">
+		<h2 class="card-title">{_'ui.correction.offset.title'}</h2>
+		<button type="button" class="btn btn-ghost btn-sm" data-dialog-close aria-label="{_'ui.common.close'}" data-testid="dialog-close">{icon('x')}</button>
+	</div>
+	<div class="p-5">
+		<p class="mb-4 text-sm text-zinc-500">{_'ui.correction.offset.hint'}</p>
+		{include '../@form.latte', form: $presenter['offsetForm']}
+	</div>
+</dialog>
+<dialog n:if="$canCorrect" id="correction-dialog" class="dialog" n:attr="data-open-on-load => $presenter['correctionForm']->hasErrors() ? 1">
+	<div class="flex items-center justify-between border-b border-zinc-200 px-5 py-3 dark:border-zinc-800">
+		<h2 class="card-title">{_'ui.correction.action'}</h2>
+		<button type="button" class="btn btn-ghost btn-sm" data-dialog-close aria-label="{_'ui.common.close'}" data-testid="dialog-close">{icon('x')}</button>
+	</div>
+	<div class="p-5">
+		<p class="mb-4 text-sm text-zinc-500">{_'ui.correction.create_hint'}</p>
+		{include '../@form.latte', form: $presenter['correctionForm']}
+	</div>
+</dialog>
+<dialog id="cancel-dialog" class="dialog" n:attr="data-open-on-load => $presenter['cancelForm']->hasErrors() ? 1">
+	<div class="flex items-center justify-between border-b border-zinc-200 px-5 py-3 dark:border-zinc-800">
+		<h2 class="card-title">{_($t . 'cancel.title')}</h2>
+		<button type="button" class="btn btn-ghost btn-sm" data-dialog-close aria-label="{_'ui.common.close'}" data-testid="dialog-close">{icon('x')}</button>
+	</div>
+	<div class="p-5">
+		<p class="mb-4 text-sm text-zinc-500">{_($t . 'cancel.hint')}</p>
+		{include '../@form.latte', form: $presenter['cancelForm']}
+	</div>
+</dialog>
+{/if}
+{/block}
+
+{define party, App\Application\Invoice\PartyDto $party}
+	<p class="font-semibold">{$party->name ?: '—'}</p>
+	<p class="text-sm text-zinc-600 dark:text-zinc-400">
+		{if $party->street}{$party->street}<br>{/if}
+		{if $party->zip || $party->city}{$party->zip} {$party->city}<br>{/if}
+		{if $party->ico}{_'ui.invoice.ico'}: {$party->ico}<br>{/if}
+		{if $party->dic}{_'ui.invoice.dic'}: {$party->dic}<br>{/if}
+		{if $party->email}{$party->email}{/if}
+	</p>
+{/define}

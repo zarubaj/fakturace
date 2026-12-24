@@ -1,0 +1,81 @@
+# Nasazení Fakturace přes docker compose (jeden server) z image v GitHub Container Registry – návod
+# docs/tech/nasazeni.md; Docker Swarm: docker/docker-stack.example.yml.
+# Na serveru: adresář s tímto souborem jako docker-compose.yml a souborem .env (šablona docker/production.env.example).
+#
+#   docker compose pull && docker compose up -d
+#
+# Aplikace při startu provede migrace DB a poprvé vygeneruje klíče OAuth. Data jsou ve svazcích (viz dole).
+# Externí MySQL: smazat službu mysql a depends_on, DB_HOST nastavit v .env (docs/tech/nasazeni.md#externí-mysql).
+
+name: fakturace
+
+services:
+  app:
+    image: ${FAKTURACE_IMAGE:?nastavte FAKTURACE_IMAGE v .env}:${FAKTURACE_TAG:-latest}
+    restart: unless-stopped
+    environment:
+      DB_HOST: ${DB_HOST:-mysql}
+      DB_NAME: ${DB_NAME:-fakturace}
+      DB_USER: ${DB_USER:-fakturace}
+      DB_PASSWORD: ${DB_PASSWORD:?nastavte DB_PASSWORD v .env}
+      # rozsah IP reverzní proxy (Traefik), ze které se věří X-Forwarded-*; bez proxy prázdné
+      TRUSTED_PROXIES: ${TRUSTED_PROXIES:-}
+      # 0 = neprověřovat HTTPS (provoz bez TLS, nedoporučeno); jinak se HTTP přesměruje na https://
+      APP_HTTPS: ${APP_HTTPS:-1}
+      # doména aplikace (víc čárkami); požadavek s jinou hlavičkou Host dostane 421
+      APP_HOST: ${APP_HOST:?nastavte APP_HOST v .env}
+      # 0 = vypnout veřejnou registraci (uživatele pak přidává bin/console user:add)
+      REGISTRATION_ENABLED: ${REGISTRATION_ENABLED:-1}
+      # privátní sítě (CIDR, čárkami), kam smí odchozí SMTP / CIMD – např. interní SMTP relay; jinak prázdné
+      OUTBOUND_ALLOWED_NETWORKS: ${OUTBOUND_ALLOWED_NETWORKS:-}
+      RUN_MIGRATIONS: "1"
+    volumes:
+      - storage:/var/www/html/var/storage      # PDF faktur (zdroj pravdy je DB, ale zálohovat)
+      - keys:/var/www/html/config/keys         # klíče OAuth a šifrovací klíč (hesla SMTP, TOTP) – zálohovat!
+      - sessions:/var/www/html/var/sessions    # přihlášení přežije aktualizaci image
+      - logs:/var/www/html/var/log
+    depends_on:
+      mysql:
+        condition: service_healthy
+    # varianta A: přímo port na hostu (za vlastní proxy s TLS)
+    ports:
+      - "${APP_PORT:-8080}:80"
+    # varianta B: za Traefikem – smazat „ports“ a odkomentovat:
+    # networks: [default, traefik]
+    # labels:
+    #   - "traefik.enable=true"
+    #   - "traefik.docker.network=traefik"
+    #   - "traefik.http.services.fakturace.loadbalancer.server.port=80"
+    #   - "traefik.http.routers.fakturace.rule=Host(`${APP_HOST}`)"
+    #   - "traefik.http.routers.fakturace.entrypoints=websecure"
+    #   - "traefik.http.routers.fakturace.tls.certresolver=letsencrypt"
+
+  mysql:
+    image: mysql:8.4
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: ${DB_NAME:-fakturace}
+      MYSQL_USER: ${DB_USER:-fakturace}
+      MYSQL_PASSWORD: ${DB_PASSWORD:?nastavte DB_PASSWORD v .env}
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:?nastavte DB_ROOT_PASSWORD v .env}
+    # triggery neměnnosti faktur v migraci (bez práva SUPER)
+    command: ["--character-set-server=utf8mb4", "--collation-server=utf8mb4_0900_ai_ci", "--log-bin-trust-function-creators=1"]
+    volumes:
+      - mysql-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -uroot -p$$MYSQL_ROOT_PASSWORD --silent"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+volumes:
+  storage:
+  keys:
+  sessions:
+  logs:
+  mysql-data:
+
+# varianta B (Traefik):
+# networks:
+#   traefik:
+#     external: true

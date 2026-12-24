@@ -1,0 +1,60 @@
+{varType App\Application\OAuth\OAuthClientDto[] $registered}
+{varType App\Application\OAuth\OAuthClientDto[] $cimd}
+{varType App\Application\OAuth\ClientSourceDto[] $sources}
+{varType string $issuer}
+{block title}{_'ui.account.tabs.applications'}{/block}
+{block content}
+{include '@tabs.latte'}
+<p class="mb-6 max-w-3xl text-sm text-zinc-500">{_'ui.oauth_client.intro', ['mcp' => $issuer . '/mcp', 'api' => $issuer . '/api/v1']}</p>
+<div class="grid gap-6 lg:grid-cols-2">
+	<section class="card">
+		<div class="flex items-center justify-between border-b border-zinc-200 px-4 py-3 dark:border-zinc-800">
+			<h2 class="card-title">{_'ui.oauth_client.registered'}</h2>
+			<a n:href="application" class="btn btn-sm">{icon('plus')} {_'ui.oauth_client.new'}</a>
+		</div>
+		<ul class="divide-y divide-zinc-100 dark:divide-zinc-800">
+			<li n:foreach="$registered as $client" class="px-4 py-2.5 text-sm">
+				<a n:href="application $client->id" class="font-medium hover:text-indigo-600">{$client->name}</a>
+				<span class="badge badge-draft ml-1">{$client->confidential ? ('ui.oauth_client.kind_confidential'|translate) : ('ui.oauth_client.kind_public'|translate)}</span>
+				<span n:if="!$client->active" class="badge badge-cancelled ml-1">{_'ui.common.inactive'}</span>
+				<code class="block text-xs text-zinc-500">{$client->clientId}</code>
+			</li>
+		</ul>
+		<p n:if="!$registered" class="px-4 py-6 text-sm text-zinc-500">{_'ui.oauth_client.empty'}</p>
+	</section>
+
+	<section class="card">
+		<div class="border-b border-zinc-200 px-4 py-3 dark:border-zinc-800">
+			<h2 class="card-title">{_'ui.oauth_source.title'}</h2>
+			<p class="text-xs text-zinc-500">{_'ui.oauth_source.hint'}</p>
+		</div>
+		<ul class="divide-y divide-zinc-100 dark:divide-zinc-800">
+			<li n:foreach="$sources as $source" class="flex items-center justify-between px-4 py-2.5 text-sm">
+				<code n:class="!$source->enabled ? 'text-zinc-400 line-through'">{$source->hostPattern}</code>
+				<span class="flex gap-1">
+					<a n:href="toggleSource! id: $source->id, enabled: !$source->enabled" class="btn btn-ghost btn-sm">{$source->enabled ? ('ui.oauth_source.disable'|translate) : ('ui.oauth_source.enable'|translate)}</a>
+					<a n:href="deleteSource! $source->id" class="btn btn-ghost btn-sm text-rose-600" data-confirm="{_'ui.oauth_source.delete_confirm'}" aria-label="{_'ui.common.delete'}">{icon('trash')}</a>
+				</span>
+			</li>
+		</ul>
+		<p n:if="!$sources" class="px-4 py-4 text-sm text-zinc-500">{_'ui.oauth_source.empty'}</p>
+		<div class="border-t border-zinc-200 p-4 dark:border-zinc-800">{include '../@form.latte', form: $presenter['sourceForm']}</div>
+	</section>
+
+	<section class="card lg:col-span-2">
+		<div class="border-b border-zinc-200 px-4 py-3 dark:border-zinc-800"><h2 class="card-title">{_'ui.oauth_client.cimd'}</h2></div>
+		<table n:if="$cimd" class="table">
+			<thead><tr><th>{_'ui.oauth_client.name'}</th><th>{_'ui.oauth_client.source'}</th><th>{_'ui.oauth_client.fetched_at'}</th><th></th></tr></thead>
+			<tbody>
+				<tr n:foreach="$cimd as $client">
+					<td><a n:href="application $client->id" class="font-medium hover:text-indigo-600">{$client->name}</a><code class="block text-xs text-zinc-500">{$client->clientId}</code></td>
+					<td>{$client->sourceHost}</td>
+					<td>{$client->metadataFetchedAt|dateTime}</td>
+					<td class="text-right"><a n:href="refreshMetadata! $client->id" class="btn btn-ghost btn-sm">{icon('refresh')} {_'ui.oauth_client.refresh_metadata'}</a></td>
+				</tr>
+			</tbody>
+		</table>
+		<p n:if="!$cimd" class="px-4 py-6 text-sm text-zinc-500">{_'ui.oauth_client.cimd_empty'}</p>
+	</section>
+</div>
+{/block}

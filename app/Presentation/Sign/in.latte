@@ -1,0 +1,22 @@
+{layout '../@auth.latte'}
+{block title}{_'ui.sign.title_in'}{/block}
+{block content}
+<h1 class="page-title mb-6">{_'ui.sign.title_in'}</h1>
+{include '../@form.latte' form: signInForm}
+
+{* passkey: volby ze signálu passkeyOptions!, odpověď prohlížeče se odešle skrytým formulářem *}
+{var $passkeyForm = $presenter['passkeyLoginForm']}
+<form n:name="passkeyLoginForm" class="mt-6 border-t border-zinc-200 pt-6 dark:border-zinc-800" data-passkey-form>
+	<div n:if="$passkeyForm->getOwnErrors()" class="flash flash-error mb-4" role="alert">
+		<p n:foreach="$passkeyForm->getOwnErrors() as $error">{$error}</p>
+	</div>
+	<button type="button" class="btn w-full justify-center" data-passkey="get" data-passkey-options="{link passkeyOptions!}" data-passkey-remember="{$presenter['signInForm']['remember']->getHtmlId()}">
+		{icon('key')} {_'ui.passkey.sign_in'}
+	</button>
+	<p class="field-hint mt-2" data-passkey-status data-passkey-cancelled="{_'ui.passkey.cancelled'}" data-passkey-unsupported="{_'ui.passkey.unsupported'}" data-passkey-failed="{_'ui.passkey.failed'}" aria-live="polite"></p>
+	<input n:name="credential">
+	<input n:name="remember">
+	<button n:name="send" class="hidden" tabindex="-1" aria-hidden="true">{_'ui.passkey.sign_in'}</button>
+</form>
+<p n:if="$registrationEnabled" class="mt-6 text-sm text-zinc-500">{_'ui.sign.no_account'} <a n:href="up" class="font-medium text-indigo-600 hover:underline">{_'ui.sign.link_up'}</a></p>
+{/block}

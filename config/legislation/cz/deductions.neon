@@ -1,0 +1,25 @@
+# Nezdanitelné části základu daně (§ 15, § 15a)
+
+-
+	key: deduction.mortgage
+	legal_forms: [individual]
+	value:
+		limit: 150000
+		limit_before_2021: 300000
+	valid_from: '2025-01-01'
+	legal_ref: '§ 15 odst. 3 a 4 zákona č. 586/1992 Sb.; čl. II zákona č. 609/2020 Sb. (smlouvy do 31. 12. 2020)'
+	source_url: 'https://money.cz/novinky-a-tipy/?p=1718'
+-
+	key: deduction.retirement
+	legal_forms: [individual]
+	value: 48000
+	valid_from: '2025-01-01'
+	legal_ref: '§ 15 odst. 5 a 6, § 15a zákona č. 586/1992 Sb. (společný limit DPS, DIP, životní pojištění)'
+	source_url: 'https://rulecalc.com/cs/dan/nezdanitelne-casti-zd'
+-
+	key: deduction.retirement_dps_threshold
+	legal_forms: [individual]
+	value: 20400
+	valid_from: '2025-01-01'
+	legal_ref: '§ 15 odst. 5 zákona č. 586/1992 Sb. (část příspěvků nad 1 700 Kč měsíčně)'
+	source_url: 'https://rulecalc.com/cs/dan/nezdanitelne-casti-zd'

@@ -1,0 +1,34 @@
+# E2E (služba app-e2e, make e2e): vlastní DB fakturace_e2e (před během znovu z migrací + seed) a pevný čas.
+nettrine.dbal:
+	connections:
+		default:
+			dbname: fakturace_e2e
+
+parameters:
+	storageDir: %rootDir%/var/e2e-storage
+	# E2E běží po HTTP (http://app-e2e)
+	https: false
+	# E2E běží po HTTP na http://app-e2e (Chromium s --unsafely-treat-insecure-origin-as-secure)
+	passkey:
+		insecureHosts: [localhost, app-e2e]
+	# E2E zakládá účty z jedné IP (Playwright) – rate limit registrace prakticky vypnutý
+	registrationThrottle:
+		attempts: 10000
+		window: 3600
+	# Mailpit (SMTP mailpit:1025) je v privátní síti Dockeru (v CI na localhostu)
+	outbound:
+		allowedNetworks: [127.0.0.0/8, 10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16, '::1', 'fc00::/7']
+
+services:
+	# ARES z fixtur (tests/Fixtures/ares) – E2E nezávisí na dostupnosti rejstříku
+	businessRegistry: App\Tests\Toolkit\FixtureBusinessRegistry(%rootDir%/tests/Fixtures/ares)
+	vatPayerRegistry: App\Tests\Toolkit\FixtureVatPayerRegistry(%rootDir%/tests/Fixtures/vat-registry)
+	# kurzy ČNB pevné (EUR 25, USD 23) místo HTTPS
+	exchangeRates: App\Tests\Toolkit\FixtureExchangeRates
+	clock:
+		type: App\Infrastructure\TravellingClock
+		factory: App\Infrastructure\FixedClock('2026-03-01 12:00:00')
+	oauthServerFactory: App\Infrastructure\OAuth\OAuthServerFactory(keysDir: %rootDir%/var/e2e-keys)
+
+session:
+	savePath: %rootDir%/var/e2e-sessions

@@ -1,0 +1,10 @@
+# Vývoj (Docker): metadata Doctrine bez cache, ať se změny entit projeví hned.
+nettrine.orm:
+	managers:
+		default:
+			defaultCache: Symfony\Component\Cache\Adapter\ArrayAdapter()
+
+# vývoj: SMTP (Mailpit) i testovací CIMD server mohou běžet v privátních sítích Dockeru / LAN
+parameters:
+	outbound:
+		allowedNetworks: [127.0.0.0/8, 10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16, '::1', 'fc00::/7']

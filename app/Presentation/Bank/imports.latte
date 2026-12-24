@@ -1,0 +1,16 @@
+{import '@imports.latte'}
+{varType App\Application\Bank\BankStatementImportDto[] $imports}
+{block title}{_'ui.bank.imports.title'}{/block}
+{block content}
+<div class="mb-6 flex items-center gap-3">
+	<a n:href="default" class="btn btn-ghost" aria-label="{_'ui.common.back'}">{icon('arrow-left')}</a>
+	<h1 class="page-title">{_'ui.bank.imports.title'}</h1>
+</div>
+<div class="card">
+	{if $imports}
+		{include importTable, imports: $imports}
+	{else}
+		<div class="empty-state">{icon('landmark', 'size-8 text-zinc-300')}<p>{_'ui.bank.imports.empty'}</p></div>
+	{/if}
+</div>
+{/block}

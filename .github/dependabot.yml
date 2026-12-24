@@ -1,0 +1,30 @@
+# Aktualizace závislostí na GitHubu: týdně PR s menšími verzemi seskupenými podle ekosystému. Po každém
+# PR proběhne CI (.github/workflows/ci.yml); Playwright v tests/e2e drží verzi image v docker-compose*.yml – při
+# jeho aktualizaci upravit i tag mcr.microsoft.com/playwright (proto je vyloučený ze skupiny).
+version: 2
+updates:
+  - package-ecosystem: composer
+    directory: /
+    schedule: { interval: weekly }
+    groups:
+      composer-minor: { update-types: [minor, patch] }
+
+  - package-ecosystem: npm
+    directory: /
+    schedule: { interval: weekly }
+    groups:
+      npm-minor: { update-types: [minor, patch] }
+
+  - package-ecosystem: npm
+    directory: /tests/e2e
+    schedule: { interval: weekly }
+    ignore:
+      - dependency-name: "@playwright/test"
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: { interval: weekly }
+
+  - package-ecosystem: docker
+    directories: [/, /docker]
+    schedule: { interval: weekly }

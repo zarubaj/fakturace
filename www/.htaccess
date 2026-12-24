@@ -1,0 +1,24 @@
+Options -Indexes
+
+# soukromá aplikace – vyhledávače nic neindexují (doplňuje robots.txt; platí i pro PDF a odpovědi API)
+<IfModule mod_headers.c>
+	Header always set X-Robots-Tag "noindex, nofollow"
+	# bezpečnostní hlavičky i pro statické soubory (CSP posílá aplikace – config/common.neon http.csp)
+	Header always set X-Content-Type-Options "nosniff"
+	Header always set Referrer-Policy "strict-origin-when-cross-origin"
+	Header always set Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=(), usb=()"
+	# HSTS jen po HTTPS (přímo nebo za proxy); po HTTP ho prohlížeč stejně ignoruje
+	Header always set Strict-Transport-Security "max-age=31536000" "expr=%{HTTPS} == 'on' || %{HTTP:X-Forwarded-Proto} == 'https'"
+	Header always unset X-Powered-By
+	Header unset X-Powered-By
+</IfModule>
+
+<IfModule mod_rewrite.c>
+	RewriteEngine On
+	# Authorization hlavička pro OAuth Bearer token (mod_php ji jinak nepředá)
+	RewriteCond %{HTTP:Authorization} .
+	RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]
+
+	RewriteCond %{REQUEST_FILENAME} !-f
+	RewriteRule !\.(pdf|js|mjs|ico|gif|jpg|jpeg|png|webp|svg|css|rar|zip|tar\.gz|map|woff2?)$ index.php [L]
+</IfModule>

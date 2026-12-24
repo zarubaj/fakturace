@@ -1,0 +1,90 @@
+{varType App\Application\Vat\VatSummaryReportDto $report}
+{varType string $previous}
+{varType string $next}
+{varType string $other}
+{var $r = $report}
+{block title}{_'ui.vat_summary.title'}{/block}
+{block content}
+<div class="mb-6 flex flex-wrap items-center justify-between gap-3">
+	<h1 class="page-title">{_'ui.vat_summary.title'} <span class="text-zinc-500" data-testid="vat-summary-period">{$r->from|date} – {$r->to|date}</span></h1>
+	<div class="flex gap-2">
+		<a n:href="this period: $previous" class="btn btn-sm" aria-label="{_'ui.vat_summary.previous'}">{icon('arrow-left')}</a>
+		<a n:href="this period: $next" class="btn btn-sm" aria-label="{_'ui.vat_summary.next'}">{icon('chevron-right')}</a>
+		<a n:href="this period: $other" class="btn btn-sm" data-testid="vat-summary-switch">{_str_contains($r->period, 'Q') ? 'ui.vat_summary.by_month' : 'ui.vat_summary.by_quarter'}</a>
+	</div>
+</div>
+<p class="flash flash-info mb-4">{_'ui.vat_summary.disclaimer'}</p>
+<p n:if="$r->status !== 'payer'" class="flash flash-warning mb-4" data-testid="vat-summary-not-payer">{_'ui.vat_summary.not_payer.' . $r->status}</p>
+
+<div class="grid gap-6 lg:grid-cols-2">
+	<section class="card card-body">
+		<h2 class="card-title mb-3">{_'ui.vat_summary.outputs'}</h2>
+		<table class="table" data-testid="vat-summary-outputs">
+			<thead><tr><th>{_'ui.vat_summary.row'}</th><th class="amount">{_'ui.vat_summary.base'}</th><th class="amount">{_'ui.vat_summary.vat'}</th></tr></thead>
+			<tbody>
+				<tr n:foreach="$r->outputs as $l"><td>{_'ui.vat_summary.output_rate', [rate => $l->rate]}</td><td class="amount">{$l->base|money: 'CZK'}</td><td class="amount">{$l->vat|money: 'CZK'}</td></tr>
+				<tr n:foreach="$r->selfAssessed as $l"><td>{_'ui.vat_summary.self_assessed', [rate => $l->rate]}</td><td class="amount">{$l->base|money: 'CZK'}</td><td class="amount">{$l->vat|money: 'CZK'}</td></tr>
+				<tr n:if="$r->euServices !== '0.00'"><td>{_'ui.vat_summary.eu_services'}</td><td class="amount">{$r->euServices|money: 'CZK'}</td><td></td></tr>
+				<tr n:if="$r->reverseChargeDomestic !== '0.00'"><td>{_'ui.vat_summary.reverse_charge'}</td><td class="amount">{$r->reverseChargeDomestic|money: 'CZK'}</td><td></td></tr>
+				<tr n:if="$r->outsideScope !== '0.00'"><td>{_'ui.vat_summary.outside_scope'}</td><td class="amount">{$r->outsideScope|money: 'CZK'}</td><td></td></tr>
+				<tr n:if="$r->exempt !== '0.00'"><td>{_'ui.vat_summary.exempt'}</td><td class="amount">{$r->exempt|money: 'CZK'}</td><td></td></tr>
+			</tbody>
+		</table>
+	</section>
+	<section class="card card-body">
+		<h2 class="card-title mb-3">{_'ui.vat_summary.deductions'}</h2>
+		<table class="table" data-testid="vat-summary-deductions">
+			<thead><tr><th>{_'ui.vat_summary.row'}</th><th class="amount">{_'ui.vat_summary.base'}</th><th class="amount">{_'ui.vat_summary.vat'}</th></tr></thead>
+			<tbody>
+				<tr n:foreach="$r->deductions as $l"><td>{_'ui.vat_summary.deduction_rate', [rate => $l->rate]}</td><td class="amount">{$l->base|money: 'CZK'}</td><td class="amount">{$l->vat|money: 'CZK'}</td></tr>
+			</tbody>
+		</table>
+		<dl class="mt-4 space-y-1 text-sm">
+			<div class="flex justify-between"><dt>{_'ui.vat_summary.output_vat'}</dt><dd class="amount">{$r->outputVat|money: 'CZK'}</dd></div>
+			<div class="flex justify-between"><dt>{_'ui.vat_summary.deduction_vat'}</dt><dd class="amount">{$r->deductionVat|money: 'CZK'}</dd></div>
+			<div class="flex justify-between border-t border-zinc-200 pt-2 text-base font-semibold dark:border-zinc-800">
+				<dt>{_str_starts_with($r->result, '-') ? 'ui.vat_summary.excess_deduction' : 'ui.vat_summary.liability'}</dt>
+				<dd class="amount" data-testid="vat-summary-result">{ltrim($r->result, '-')|money: 'CZK'}</dd>
+			</div>
+		</dl>
+	</section>
+</div>
+
+<section class="card card-body mt-6">
+	<h2 class="card-title mb-1">{_'ui.vat_summary.kh_title'}</h2>
+	<p class="mb-3 text-sm text-zinc-500">{_'ui.vat_summary.kh_hint', [limit => ($r->khThreshold|money: 'CZK')]}</p>
+	<div class="grid gap-6 lg:grid-cols-2">
+		{foreach [A4 => $r->khA4, B2 => $r->khB2] as $section => $docs}
+			<div>
+				<h3 class="mb-2 text-sm font-semibold">{_'ui.vat_summary.kh.' . $section}</h3>
+				<div class="overflow-x-auto"><table class="table text-sm" data-testid="vat-summary-kh-{$section}">
+					<thead><tr><th>{_'ui.vat_summary.number'}</th><th>{_'ui.vat_summary.dic'}</th><th>{_'ui.vat_summary.date'}</th><th class="amount">{_'ui.vat_summary.base'}</th><th class="amount">{_'ui.vat_summary.vat'}</th></tr></thead>
+					<tbody>
+						<tr n:foreach="$docs as $d"><td>{$d->number}</td><td>{$d->dic}</td><td>{$d->date|date}</td><td class="amount">{$d->base|money: 'CZK'}</td><td class="amount">{$d->vat|money: 'CZK'}</td></tr>
+						<tr n:if="!$docs"><td colspan="5" class="text-zinc-500">—</td></tr>
+					</tbody>
+				</table></div>
+			</div>
+		{/foreach}
+		{foreach [A5 => $r->khA5, B3 => $r->khB3] as $section => $lines}
+			<div>
+				<h3 class="mb-2 text-sm font-semibold">{_'ui.vat_summary.kh.' . $section}</h3>
+				<table class="table text-sm" data-testid="vat-summary-kh-{$section}">
+					<tbody>
+						<tr n:foreach="$lines as $l"><td>{$l->rate} %</td><td class="amount">{$l->base|money: 'CZK'}</td><td class="amount">{$l->vat|money: 'CZK'}</td></tr>
+						<tr n:if="!$lines"><td colspan="3" class="text-zinc-500">—</td></tr>
+					</tbody>
+				</table>
+			</div>
+		{/foreach}
+	</div>
+</section>
+
+<section n:if="$r->euSales" class="card card-body mt-6">
+	<h2 class="card-title mb-3">{_'ui.vat_summary.eu_sales'}</h2>
+	<table class="table text-sm" data-testid="vat-summary-eu">
+		<thead><tr><th>{_'ui.vat_summary.dic'}</th><th>{_'ui.vat_summary.customer'}</th><th>{_'ui.vat_summary.code'}</th><th class="amount">{_'ui.vat_summary.value'}</th></tr></thead>
+		<tbody><tr n:foreach="$r->euSales as $e"><td>{$e->dic}</td><td>{$e->name}</td><td>{$e->code}</td><td class="amount">{$e->value|money: 'CZK'}</td></tr></tbody>
+	</table>
+</section>
+{/block}

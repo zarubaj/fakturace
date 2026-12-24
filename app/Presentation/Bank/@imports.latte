@@ -1,0 +1,24 @@
+{* tabulka importovaných výpisů (Banka – přehled i historie) *}
+{define importTable, array $imports}
+	<div class="overflow-x-auto">
+		<table class="table">
+			<thead><tr>
+				<th>{_'ui.bank.imports.created_at'}</th><th>{_'ui.bank.imports.account'}</th><th>{_'ui.bank.imports.period'}</th>
+				<th class="amount">{_'ui.bank.imports.closing_balance'}</th><th class="amount">{_'ui.bank.imports.counts'}</th><th></th>
+			</tr></thead>
+			<tbody>
+				{foreach $imports as $i}
+				{varType App\Application\Bank\BankStatementImportDto $i}
+				<tr data-testid="bank-import-row">
+					<td class="whitespace-nowrap">{$i->createdAt|dateTime}<p class="text-xs text-zinc-500">{$i->filename} · {_'ui.bank.format.' . $i->format}</p></td>
+					<td>{$i->bankAccountName}<p n:if="$i->statementNumber" class="text-xs text-zinc-500">{_'ui.bank.imports.statement_number', ['number' => $i->statementNumber]}</p></td>
+					<td class="whitespace-nowrap">{if $i->periodFrom}{$i->periodFrom|date} – {/if}{$i->periodTo|date}</td>
+					<td class="amount whitespace-nowrap">{$i->closingBalance|money: $i->currency}</td>
+					<td class="amount whitespace-nowrap" data-testid="bank-import-counts">{_'ui.bank.imports.count_summary', ['imported' => $i->importedCount, 'duplicates' => $i->duplicateCount, 'matched' => $i->matchedCount]}</td>
+					<td class="text-right"><a n:href="default import: $i->id, account: null, status: null, q: null, page: 1" class="btn btn-ghost btn-sm">{_'ui.bank.imports.show'}</a></td>
+				</tr>
+				{/foreach}
+			</tbody>
+		</table>
+	</div>
+{/define}

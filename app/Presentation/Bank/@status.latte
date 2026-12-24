@@ -1,0 +1,9 @@
+{* štítek stavu párování bankovního pohybu *}
+{define matchStatus, string $status}
+	<span n:class="badge, match($status) {
+		'matched' => 'badge-paid',
+		'partial' => 'badge-partial',
+		'unmatched' => 'badge-unpaid',
+		default => 'badge-draft',
+	}" data-status="{$status}">{_'ui.bank.status.' . $status}</span>
+{/define}

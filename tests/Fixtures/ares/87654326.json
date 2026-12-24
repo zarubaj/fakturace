@@ -1,0 +1,17 @@
+{
+	"ico": "87654326",
+	"obchodniJmeno": "Jana Ukázková",
+	"sidlo": {
+		"kodStatu": "CZ",
+		"nazevStatu": "Česká republika",
+		"nazevObce": "Dolní Lhota",
+		"nazevCastiObce": "Lhotka",
+		"cisloDomovni": 12,
+		"psc": 7401,
+		"textovaAdresa": "Lhotka 12, 07401 Dolní Lhota",
+		"typCisloDomovni": 1
+	},
+	"pravniForma": "101",
+	"seznamRegistraci": {"stavZdrojeVr": "NEEXISTUJICI", "stavZdrojeRzp": "AKTIVNI", "stavZdrojeDph": "NEEXISTUJICI"},
+	"dalsiUdaje": [{"pravniForma": "101", "datovyZdroj": "rzp"}]
+}

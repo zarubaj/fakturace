@@ -1,0 +1,54 @@
+{* štítky stavu faktury: koncept / stornováno (výzva: zrušeno) / stav úhrady + po splatnosti *}
+{define invoiceBadges, string $status, string $paymentStatus, bool $overdue, string $type = 'invoice', bool $settled = false}
+	{if $status === 'draft'}
+		<span class="badge badge-draft">{_'ui.invoice.status.draft'}</span>
+	{elseif $status === 'cancelled'}
+		<span class="badge badge-cancelled">{_($type === 'proforma' ? 'ui.proforma.status.cancelled' : 'ui.invoice.status.cancelled')}</span>
+	{else}
+		{switch $paymentStatus}
+			{case 'paid'}<span class="badge badge-paid">{_'ui.invoice.payment_status.paid'}</span>
+			{case 'overpaid'}<span class="badge badge-overpaid">{_'ui.invoice.payment_status.overpaid'}</span>
+			{case 'partially_paid'}<span class="badge badge-partial">{_'ui.invoice.payment_status.partially_paid'}</span>
+			{default}<span class="badge badge-unpaid">{_'ui.invoice.payment_status.unpaid'}</span>
+		{/switch}
+		<span n:if="$overdue" class="badge badge-overdue">{_'ui.invoice.overdue'}</span>
+		<span n:if="$settled" class="badge badge-draft" data-testid="badge-settled">{_'ui.proforma.status.settled'}</span>
+	{/if}
+{/define}
+
+{define invoiceTable, array $invoices}
+	{varType App\Application\Invoice\InvoiceListItemDto[] $invoices}
+	<div class="overflow-x-auto">
+		<table class="table" data-testid="invoice-table">
+			<thead>
+				<tr>
+					<th>{_'ui.invoice.number'}</th>
+					<th>{_'ui.invoice.customer'}</th>
+					<th>{_'ui.invoice.issue_date'}</th>
+					<th>{_'ui.invoice.due_date'}</th>
+					<th class="amount">{_'ui.invoice.total'}</th>
+					<th>{_'ui.invoice.state'}</th>
+					<th class="w-10"><span class="sr-only">{_'ui.invoice.filter.sent'}</span></th>
+				</tr>
+			</thead>
+			<tbody>
+				<tr n:foreach="$invoices as $invoice" data-invoice-id="{$invoice->id}">
+					<td class="font-medium">
+						<a n:href=":Invoice:detail $invoice->id, kind: $invoice->type" class="hover:text-indigo-600">
+							{if $invoice->number}{$invoice->number}{else}<span class="text-zinc-400 italic">{_'ui.invoice.status.draft_lower'}</span>{/if}
+						</a>
+					</td>
+					<td class="max-w-64 truncate">{$invoice->customerName ?: '—'}</td>
+					<td class="whitespace-nowrap">{$invoice->issueDate|date}</td>
+					<td class="whitespace-nowrap">{$invoice->dueDate|date}</td>
+					<td class="amount">{$invoice->total|money: $invoice->currency}</td>
+					<td>{include invoiceBadges, status: $invoice->status, paymentStatus: $invoice->paymentStatus, overdue: $invoice->overdue, type: $invoice->type, settled: $invoice->settled}</td>
+					<td class="text-zinc-400" data-sent="{$invoice->sentAt !== null ? 1 : 0}">
+						{if $invoice->sentAt !== null}<span class="text-emerald-600" title="{_'ui.invoice.sent_at', ['date' => ($invoice->sentAt|date)]}">{icon('mail-check', 'size-4')}</span>
+						{elseif $invoice->status === 'issued'}<span title="{_'ui.invoice.not_sent'}">{icon('mail', 'size-4')}</span>{/if}
+					</td>
+				</tr>
+			</tbody>
+		</table>
+	</div>
+{/define}

@@ -1,0 +1,39 @@
+{varType App\Application\Mail\MailSettingsDto $settings}
+{varType App\Application\Mail\MailTemplateDto[] $templates}
+{block title}{_'ui.settings.tabs.mail'}{/block}
+{block content}
+{include '@tabs.latte'}
+<div class="grid gap-6 lg:grid-cols-5">
+	<section class="card card-body lg:col-span-3" data-testid="mail-settings">
+		<h2 class="card-title mb-1">{_'ui.mail.title'}</h2>
+		<p class="mb-4 text-sm text-zinc-500">{_'ui.mail.intro'}</p>
+		{if $settings->lastTestAt !== null}
+			<p n:class="mb-4, text-sm, $settings->lastTestOk ? text-emerald-600 : text-rose-600" data-testid="mail-last-test">
+				{if $settings->lastTestOk}{_'ui.mail.last_test_ok', ['date' => ($settings->lastTestAt|dateTime)]}{else}{_'ui.mail.last_test_failed', ['date' => ($settings->lastTestAt|dateTime), 'error' => $settings->lastTestError]}{/if}
+			</p>
+		{/if}
+		{include '../@form.latte', form: $presenter['mailForm']}
+		<div class="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-zinc-200 pt-4 dark:border-zinc-800">
+			<p class="text-xs text-zinc-500">{_'ui.mail.test_hint'}</p>
+			<a n:if="$settings->usable" n:href="testEmail!" class="btn" data-testid="mail-test">{icon('send')} {_'ui.mail.test'}</a>
+		</div>
+	</section>
+
+	<section class="card lg:col-span-2" data-testid="mail-templates">
+		<div class="border-b border-zinc-200 px-4 py-3 dark:border-zinc-800">
+			<h2 class="card-title">{_'ui.mail.templates'}</h2>
+			<p class="mt-1 text-xs text-zinc-500">{_'ui.mail.templates_hint'}</p>
+		</div>
+		<ul class="divide-y divide-zinc-200 dark:divide-zinc-800">
+			<li n:foreach="$templates as $t" class="flex items-center justify-between gap-3 px-4 py-3">
+				<div class="min-w-0">
+					<a n:href="mailTemplate $t->type" class="font-medium hover:text-indigo-600" data-testid="mail-template-{$t->type}">{_'ui.invoice.template_type.' . $t->type}</a>
+					<p class="truncate text-xs text-zinc-500" title="{$t->subject}">{$t->subject}</p>
+					<p class="text-xs text-zinc-400">{if $t->isDefault}{_'ui.mail.template_default'}{else}{_'ui.mail.template_custom', ['date' => ($t->updatedAt|dateTime)]}{/if}</p>
+				</div>
+				<a n:href="mailTemplate $t->type" class="btn btn-ghost btn-sm" aria-label="{_'ui.mail.template_edit'}">{icon('pencil')}</a>
+			</li>
+		</ul>
+	</section>
+</div>
+{/block}

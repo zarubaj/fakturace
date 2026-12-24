@@ -1,0 +1,5 @@
+# bankovní výpisy: pevný formát s CRLF a Windows-1250 – beze změn konců řádků
+*.gpc -text
+# ISDOC fixtures (migrace): zachovat bajty – ZIP/ISDOCX jsou binární
+*.isdoc -text
+*.isdocx binary

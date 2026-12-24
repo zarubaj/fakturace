@@ -1,0 +1,30 @@
+{varType App\Application\NumberSeries\NumberSeriesDto[] $items}
+{block title}{_'ui.settings.tabs.number_series'}{/block}
+{block content}
+{include '@tabs.latte'}
+<div class="mb-4 flex justify-end"><a n:href="series" class="btn btn-primary">{icon('plus')} {_'ui.number_series.new'}</a></div>
+<div class="card">
+	<table class="table" data-testid="series-table">
+		<thead><tr><th>{_'ui.number_series.code'}</th><th>{_'ui.number_series.name'}</th><th>{_'ui.number_series.format'}</th><th>{_'ui.number_series.reset_period'}</th><th>{_'ui.number_series.next_number'}</th><th></th></tr></thead>
+		<tbody>
+			<tr n:foreach="$items as $item" n:class="!$item->active ? text-zinc-400">
+				<td class="font-medium"><a n:href="series $item->id" class="hover:text-indigo-600">{$item->code}</a>
+					<span n:if="$item->isDefault" class="badge badge-paid ml-2">{_'ui.common.default'}</span>
+					<span n:if="$item->direction === 'received'" class="badge ml-2">{_'ui.number_series.received'}</span>
+					<span n:if="$item->documentType === 'proforma'" class="badge ml-2" data-testid="series-proforma">{_'ui.number_series.proforma'}</span>
+					<span n:if="$item->documentType === 'correction'" class="badge ml-2" data-testid="series-correction">{_'ui.number_series.correction'}</span>
+					<span n:if="!$item->active" class="badge badge-draft ml-2">{_'ui.common.inactive'}</span></td>
+				<td>{$item->name}</td>
+				<td><code class="text-xs">{$item->format}</code></td>
+				<td>{_'ui.number_series.reset.' . $item->resetPeriod}</td>
+				<td class="font-mono text-sm">{$item->nextNumber ?? '—'}</td>
+				<td class="text-right"><a n:href="series $item->id" class="btn btn-ghost btn-sm" aria-label="{_'ui.common.edit'}">{icon('pencil')}</a></td>
+			</tr>
+		</tbody>
+	</table>
+</div>
+<div class="card card-body mt-6 max-w-3xl" data-testid="proforma-settings">
+	<h2 class="card-title mb-3">{_'ui.proforma.settings.title'}</h2>
+	{include '../@form.latte', form: $presenter['proformaSettingsForm']}
+</div>
+{/block}

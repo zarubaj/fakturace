@@ -1,0 +1,16 @@
+{varType App\Application\Vat\VatRegistrationDto|null $item}
+{varType bool $end}
+{block title}{$end ? ('ui.vat.end.title'|translate) : ($item ? ('ui.vat.edit'|translate) : ('ui.vat.new'|translate))}{/block}
+{block content}
+{include '@tabs.latte'}
+<div class="card card-body max-w-3xl">
+	<h2 class="card-title mb-1">{include title}</h2>
+	{if $end}
+		<p class="mb-4 text-sm text-zinc-500">{_'ui.vat.status.' . $item->status} {_'ui.vat.since', [date => ($item->validFrom|date)]}, {$item->dic}</p>
+		{include '../@form.latte', form: $presenter['vatEndForm']}
+	{else}
+		<p class="mb-4 text-sm text-zinc-500">{_$item ? 'ui.vat.form.edit_hint' : 'ui.vat.form.new_hint'}</p>
+		{include '../@form.latte', form: $presenter['vatRegistrationForm']}
+	{/if}
+</div>
+{/block}

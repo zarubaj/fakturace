@@ -1,0 +1,10 @@
+# Pravidla vrstev (PHPat): doména bez frameworků, adaptéry jen přes aplikační služby
+services:
+	-
+		class: App\Tests\Architecture\LayerRules
+		tags:
+			- phpat.test
+
+parameters:
+	phpat:
+		ignore_built_in_classes: true

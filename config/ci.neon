@@ -1,0 +1,10 @@
+# CI (GitHub Actions, docker/docker-compose.ci.yml): kopíruje se na config/local.neon. DB = služba mysql (root kvůli zakládání
+# testovacích DB fakturace_test_N), bez secrets.
+nettrine.dbal:
+	connections:
+		default:
+			host: mysql
+			port: 3306
+			dbname: fakturace
+			user: root
+			password: root

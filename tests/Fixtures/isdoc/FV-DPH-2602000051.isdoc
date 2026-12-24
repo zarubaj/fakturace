@@ -1,0 +1,131 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Fiktivní faktura plátce DPH pro testy migrace (ISDOC 6.0.2) – data jsou vymyšlená. -->
+<Invoice xmlns="http://isdoc.cz/namespace/2013" version="6.0.2">
+	<DocumentType>1</DocumentType>
+	<ID>2602000051</ID>
+	<UUID>5e1f0a3c-41aa-4c8e-9d2e-000000000051</UUID>
+	<IssuingSystem>Jiný fakturační systém 1.0</IssuingSystem>
+	<IssueDate>2026-02-10</IssueDate>
+	<TaxPointDate>2026-02-10</TaxPointDate>
+	<VATApplicable>true</VATApplicable>
+	<ElectronicPossibilityAgreementReference></ElectronicPossibilityAgreementReference>
+	<Note>Fakturujeme Vám vývoj e-shopu podle objednávky č. 17.</Note>
+	<LocalCurrencyCode>CZK</LocalCurrencyCode>
+	<CurrRate>1</CurrRate>
+	<RefCurrRate>1</RefCurrRate>
+	<AccountingSupplierParty>
+		<Party>
+				<PartyIdentification>
+					<ID>12345678</ID>
+				</PartyIdentification>
+				<PartyName>
+					<Name>Jana Testovací</Name>
+				</PartyName>
+				<PostalAddress>
+					<StreetName>Dlouhá</StreetName>
+					<BuildingNumber>1</BuildingNumber>
+					<CityName>Praha</CityName>
+					<PostalZone>11000</PostalZone>
+					<Country>
+						<IdentificationCode>CZ</IdentificationCode>
+						<Name>Česká republika</Name>
+					</Country>
+				</PostalAddress>
+				<Contact>
+					<Telephone>+420 600 000 000</Telephone>
+					<ElectronicMail>jana@example.invalid</ElectronicMail>
+				</Contact>
+			</Party>
+	</AccountingSupplierParty>
+	<AccountingCustomerParty>
+		<Party>
+				<PartyIdentification>
+					<ID>27082440</ID>
+				</PartyIdentification>
+				<PartyName>
+					<Name>ACME s.r.o.</Name>
+				</PartyName>
+				<PostalAddress>
+					<StreetName>Na Příkopě</StreetName>
+					<BuildingNumber>1</BuildingNumber>
+					<CityName>Praha 1</CityName>
+					<PostalZone>110 00</PostalZone>
+					<Country>
+						<IdentificationCode>CZ</IdentificationCode>
+						<Name>Česká republika</Name>
+					</Country>
+				</PostalAddress>
+				<PartyTaxScheme>
+					<CompanyID>CZ27082440</CompanyID>
+					<TaxScheme>VAT</TaxScheme>
+				</PartyTaxScheme>
+				<Contact>
+					<ElectronicMail>fakturace@acme.example</ElectronicMail>
+				</Contact>
+			</Party>
+	</AccountingCustomerParty>
+	<InvoiceLines>
+		<InvoiceLine>
+			<ID>1</ID>
+			<InvoicedQuantity unitCode="h">12</InvoicedQuantity>
+			<LineExtensionAmount>18000.00</LineExtensionAmount>
+			<LineExtensionAmountTaxInclusive>21780.00</LineExtensionAmountTaxInclusive>
+			<LineExtensionTaxAmount>3780.00</LineExtensionTaxAmount>
+			<UnitPrice>1500.00</UnitPrice>
+			<UnitPriceTaxInclusive>1815.00</UnitPriceTaxInclusive>
+			<ClassifiedTaxCategory>
+				<Percent>21</Percent>
+				<VATCalculationMethod>0</VATCalculationMethod>
+			</ClassifiedTaxCategory>
+			<Item>
+				<Description>Vývoj e-shopu</Description>
+			</Item>
+		</InvoiceLine>
+		<InvoiceLine>
+			<ID>2</ID>
+			<InvoicedQuantity unitCode="ks">1</InvoicedQuantity>
+			<LineExtensionAmount>450.50</LineExtensionAmount>
+			<LineExtensionAmountTaxInclusive>504.56</LineExtensionAmountTaxInclusive>
+			<LineExtensionTaxAmount>54.06</LineExtensionTaxAmount>
+			<UnitPrice>450.50</UnitPrice>
+			<UnitPriceTaxInclusive>504.56</UnitPriceTaxInclusive>
+			<ClassifiedTaxCategory>
+				<Percent>12</Percent>
+				<VATCalculationMethod>0</VATCalculationMethod>
+			</ClassifiedTaxCategory>
+			<Item>
+				<Description>Hosting 2/2026</Description>
+			</Item>
+		</InvoiceLine>
+	</InvoiceLines>
+	<TaxTotal>
+		<TaxAmount>3834.06</TaxAmount>
+	</TaxTotal>
+	<LegalMonetaryTotal>
+		<TaxExclusiveAmount>18450.50</TaxExclusiveAmount>
+		<TaxInclusiveAmount>22284.56</TaxInclusiveAmount>
+		<AlreadyClaimedTaxExclusiveAmount>0</AlreadyClaimedTaxExclusiveAmount>
+		<AlreadyClaimedTaxInclusiveAmount>0</AlreadyClaimedTaxInclusiveAmount>
+		<DifferenceTaxExclusiveAmount>18450.50</DifferenceTaxExclusiveAmount>
+		<DifferenceTaxInclusiveAmount>22284.56</DifferenceTaxInclusiveAmount>
+		<PayableRoundingAmount>0</PayableRoundingAmount>
+		<PaidDepositsAmount>0</PaidDepositsAmount>
+		<PayableAmount>22284.56</PayableAmount>
+	</LegalMonetaryTotal>
+	<PaymentMeans>
+		<Payment>
+			<PaidAmount>22284.56</PaidAmount>
+			<PaymentMeansCode>42</PaymentMeansCode>
+			<Details>
+				<PaymentDueDate>2026-02-24</PaymentDueDate>
+				<ID>670100-2212345678</ID>
+				<BankCode>6210</BankCode>
+				<Name>mBank S.A.</Name>
+				<IBAN>CZ6562100000006701002212345678</IBAN>
+				<BIC>BREXCZPP</BIC>
+				<VariableSymbol>2602000051</VariableSymbol>
+				<ConstantSymbol>0308</ConstantSymbol>
+			</Details>
+		</Payment>
+	</PaymentMeans>
+</Invoice>

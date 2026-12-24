@@ -1,0 +1,3 @@
+# Fakturace je soukromá aplikace – bez indexování
+User-agent: *
+Disallow: /

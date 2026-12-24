@@ -1,0 +1,23 @@
+{varType App\Application\OAuth\GrantDto[] $grants}
+{block title}{_'ui.account.tabs.grants'}{/block}
+{block content}
+{include '@tabs.latte'}
+<div class="card">
+	{if $grants}
+	<table class="table" data-testid="grants-table">
+		<thead><tr><th>{_'ui.oauth_grant.application'}</th><th>{_'ui.oauth_grant.scopes'}</th><th>{_'ui.oauth_grant.granted_at'}</th><th>{_'ui.oauth_grant.last_used_at'}</th><th></th></tr></thead>
+		<tbody>
+			<tr n:foreach="$grants as $grant">
+				<td><span class="font-medium">{$grant->clientName}</span><span n:if="$grant->sourceHost" class="block text-xs text-zinc-500">{$grant->sourceHost}</span></td>
+				<td class="text-xs">{foreach $grant->scopes as $scope}<span class="badge badge-draft mr-1 mb-1">{$scope}</span>{/foreach}</td>
+				<td class="whitespace-nowrap">{$grant->grantedAt|dateTime}</td>
+				<td class="whitespace-nowrap">{$grant->lastUsedAt ? ($grant->lastUsedAt|dateTime) : '—'}</td>
+				<td class="text-right"><a n:href="revokeGrant! $grant->id" class="btn btn-sm text-rose-600" data-confirm="{_'ui.oauth_grant.revoke_confirm'}">{_'ui.oauth_grant.revoke'}</a></td>
+			</tr>
+		</tbody>
+	</table>
+	{else}
+	<div class="empty-state">{icon('shield-check', 'size-8 text-zinc-300')}<p>{_'ui.oauth_grant.empty'}</p></div>
+	{/if}
+</div>
+{/block}

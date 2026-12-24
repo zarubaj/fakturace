@@ -1,0 +1,151 @@
+# Společná konfigurace (vývoj, testy, produkce). Přístup k DB a secrets jsou v local.neon.
+
+parameters:
+	# jen HTTPS: požadavek po HTTP se přesměruje na https:// (HttpsRouter); vypnout pro E2E po HTTP a testy,
+	# v Dockeru APP_HTTPS=0
+	https: true
+	# domény aplikace (Host); jiný Host → 421 (host header injection, DNS rebinding na /mcp); prázdné = nekontroluje se
+	allowedHosts: []
+	# PDF a další soubory (var/storage/<account_id>/<company_id>/), nikdy se nemaže
+	storageDir: %rootDir%/var/storage
+	# rate limit přihlášení: pokusů za okno (sekundy), na e-mail i IP
+	loginThrottle:
+		attempts: 10
+		window: 900
+	# stejný e-mail (SMTP účet, adresy, předmět, těla, přílohy) se v tomto okně (minuty) znovu neodešle; 0 = vypnuto
+	mail:
+		duplicateWindow: 60
+	# veřejná registrace účtů (/registrace); v Dockeru REGISTRATION_ENABLED
+	registration:
+		enabled: true
+	# rate limit registrace: založených účtů z jedné IP za okno (sekundy)
+	registrationThrottle:
+		attempts: 5
+		window: 3600
+	# odchozí spojení na adresy od uživatelů (CIMD metadata, SMTP firmy): privátní a vyhrazené sítě jsou zakázané,
+	# výjimky v CIDR (vývoj, E2E, interní SMTP relay); v Dockeru OUTBOUND_ALLOWED_NETWORKS (čárkami)
+	outbound:
+		allowedNetworks: []
+	# passkey (WebAuthn): RP ID je doména požadavku; přes HTTP (bez TLS) jen tyto hosty
+	passkey:
+		insecureHosts: [localhost]
+
+php:
+	date.timezone: Europe/Prague
+
+application:
+	errorPresenter:
+		4xx: Error:Error4xx
+		5xx: Error:Error5xx
+	mapping:
+		*: App\Presentation\*\**Presenter
+		Api: App\Adapter\Api\*Presenter
+		Mcp: App\Adapter\Mcp\*Presenter
+	scanComposer: false
+
+session:
+	name: fakturace
+	cookieSamesite: Lax
+	# bez „zůstat přihlášen“ platí cookie do zavření prohlížeče; Sign:in ji případně prodlouží na 30 dní.
+	# Data session se drží 30 dní (neaktivní přihlášení bez „zůstat přihlášen“ zaniká se zavřením prohlížeče)
+	gcMaxlifetime: 2592000
+	savePath: %rootDir%/var/sessions
+	# session zakládá až BasePresenter::startup() (CSRF formulářů a flash zprávy – před vykreslením); REST, MCP a OAuth
+	# endpointy session nepotřebují a bez autoStart nezakládají soubor session pro každý požadavek bez cookie
+	autoStart: false
+
+http:
+	frames: false
+	headers:
+		X-Powered-By: null
+	# CSP: skripty jen z vlastního originu ('unsafe-eval' kvůli výrazům Alpine.js), styly i inline (Tailwind, Alpine
+	# x-show), obrázky i data: (QR, logo); bez form-action – souhlas OAuth přesměrovává na redirect_uri klienta.
+	# Vite dev server (make assets-dev) je jiný origin – doplnit v config/local.neon (viz local.example.neon).
+	csp:
+		default-src: self
+		script-src: [self, unsafe-eval]
+		style-src: [self, unsafe-inline]
+		img-src: [self, 'data:', 'blob:']
+		font-src: [self, 'data:']
+		connect-src: self
+		frame-src: self
+		object-src: none
+		base-uri: self
+		frame-ancestors: none
+	# Secure cookie podle požadavku: za Traefikem HTTPS (http.proxy v local.neon), E2E po HTTP
+	cookieSecure: auto
+
+assets:
+	mapping:
+		default:
+			type: vite
+			path: build
+
+latte:
+	strictTypes: true
+	strictParsing: true
+	extensions:
+		- App\Presentation\Latte\AppLatteExtension
+
+di:
+	export:
+		parameters: false
+		tags: false
+
+extensions:
+	console: Contributte\Console\DI\ConsoleExtension(%consoleMode%)
+	translation: Contributte\Translation\DI\TranslationExtension
+	nettrine.dbal: Nettrine\DBAL\DI\DbalExtension
+	nettrine.orm: Nettrine\ORM\DI\OrmExtension
+	nettrine.migrations: Nettrine\Migrations\DI\MigrationsExtension
+	multiplier: Contributte\FormMultiplier\DI\MultiplierExtension
+
+console:
+	name: Fakturace
+	catchExceptions: true
+
+translation:
+	locales:
+		default: cs
+		fallback: [cs]
+		whitelist: [cs]
+	dirs:
+		- %rootDir%/lang
+	returnOriginalMessage: true
+	# jen čeština – jazyk se neurčuje ze session ani hlaviček
+	localeResolvers: []
+
+nettrine.dbal:
+	debug:
+		panel: %debugMode%
+	connections:
+		default:
+			driver: pdo_mysql
+			serverVersion: '8.4'
+			charset: utf8mb4
+			defaultTableOptions:
+				charset: utf8mb4
+				collation: utf8mb4_0900_ai_ci
+
+nettrine.orm:
+	managers:
+		default:
+			connection: default
+			# entity mohou být final (PHP 8.4+ nativní lazy objekty místo proxy)
+			lazyNativeObjects: true
+			mapping:
+				App:
+					type: attributes
+					directories:
+						- %appDir%/Model
+						- %appDir%/Infrastructure
+					namespace: App
+			defaultCache: Symfony\Component\Cache\Adapter\PhpFilesAdapter(doctrine, 0, %tempDir%/cache/doctrine)
+
+nettrine.migrations:
+	table: doctrine_migration_versions
+	column: version
+	directories:
+		App\Migrations: %rootDir%/migrations
+	# MySQL DDL transakci implicitně commitne – každá migrace běží samostatně
+	allOrNothing: false

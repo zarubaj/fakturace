@@ -1,0 +1,8 @@
+{varType App\Application\Company\PaymentMethodDto|null $item}
+{block title}{$item ? $item->label : ('ui.payment_method.new'|translate)}{/block}
+{block content}
+{include '@tabs.latte'}
+<div class="card card-body max-w-3xl">
+	{include '../@form.latte', form: $presenter['paymentMethodForm']}
+</div>
+{/block}

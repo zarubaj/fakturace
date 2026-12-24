@@ -1,0 +1,21 @@
+{varType App\Application\Company\UnitDto[] $items}
+{block title}{_'ui.settings.tabs.units'}{/block}
+{block content}
+{include '@tabs.latte'}
+<div class="mb-4 flex justify-end"><a n:href="unit" class="btn btn-primary">{icon('plus')} {_'ui.unit.new'}</a></div>
+<div class="card max-w-3xl">
+	<table class="table">
+		<thead><tr><th>{_'ui.unit.code'}</th><th>{_'ui.unit.label'}</th><th></th></tr></thead>
+		<tbody>
+			<tr n:foreach="$items as $item" n:class="!$item->active ? text-zinc-400">
+				<td class="font-medium">{$item->code}</td>
+				<td>{$item->label} <span n:if="!$item->active" class="badge badge-draft ml-2">{_'ui.common.inactive'}</span></td>
+				<td class="text-right whitespace-nowrap">
+					<a n:href="unit $item->id" class="btn btn-ghost btn-sm" aria-label="{_'ui.common.edit'}">{icon('pencil')}</a>
+					<a n:href="deleteUnit! $item->id" class="btn btn-ghost btn-sm text-rose-600" data-confirm="{_'ui.unit.delete_confirm'}" aria-label="{_'ui.common.delete'}">{icon('trash')}</a>
+				</td>
+			</tr>
+		</tbody>
+	</table>
+</div>
+{/block}

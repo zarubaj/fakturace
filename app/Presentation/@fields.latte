@@ -1,0 +1,36 @@
+{* pole formuláře: popisek, prvek, chyby, nápověda (sdílí @form.latte a vlastní šablony formulářů) *}
+{define field, Nette\Forms\Controls\BaseControl $control}
+	{var $col = $control->getOption('col') ?? 'full'}
+	<div n:class="col-span-6, $col === 'half' ? 'sm:col-span-3', $col === 'third' ? 'sm:col-span-2', $control->hasErrors() ? has-error">
+		{if $control instanceof Nette\Forms\Controls\CheckboxList}
+			{$control->getLabelPart()?->addClass('label')}
+			<div class="grid gap-1.5 sm:grid-cols-2">
+				{foreach $control->getItems() as $key => $item}
+					{$control->getLabelPart($key)->addClass('flex items-center gap-2 text-sm')->insert(0, $control->getControlPart($key)->addClass('checkbox'))}
+				{/foreach}
+			</div>
+		{elseif $control instanceof Nette\Forms\Controls\Checkbox}
+			{$control->getLabelPart()->addClass('flex items-center gap-2 text-sm')->insert(0, $control->getControlPart()->addClass('checkbox'))}
+		{elseif $control->getOption('ares')}
+			{$control->getLabelPart()?->addClass('label')}
+			{include aresInput, control: $control}
+		{else}
+			{$control->getLabelPart()?->addClass('label')}
+			{$control->getControlPart()->addClass('input')}
+		{/if}
+		<p n:foreach="$control->getErrors() as $error" class="field-error">{$error}</p>
+		{var $description = $control->getOption('description')}
+		{* description = klíč překladu, nebo [klíč, parametry] (UploadField) *}
+		<p n:if="$description" class="field-hint">{if is_array($description)}{_$description[0], $description[1]}{else}{_$description}{/if}</p>
+	</div>
+{/define}
+
+{* IČO s tlačítkem „Načíst z ARES“: doplní ostatní pole formuláře (stejné názvy, i v kontejneru customer[…]) *}
+{define aresInput, Nette\Forms\Controls\BaseControl $control}
+	<div class="flex gap-1.5">
+		{$control->getControlPart()->addClass('input min-w-0')}
+		<button type="button" class="btn shrink-0" data-ares-lookup data-ares-input="{$control->getHtmlId()}" data-ares-url="{link aresLookup!}"
+			title="{_'ui.ares.lookup'}" aria-label="{_'ui.ares.lookup'}">{icon('search')}</button>
+	</div>
+	<p class="field-hint" data-ares-status="{$control->getHtmlId()}" data-ares-loaded="{_'ui.ares.loaded'}" data-ares-failed="{_'ui.ares.failed'}" aria-live="polite"></p>
+{/define}

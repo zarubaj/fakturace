@@ -1,0 +1,68 @@
+{import '../@fields.latte'}
+{varType App\Application\Mail\MailTemplateDto $item}
+{varType array[] $placeholders}
+{varType App\Application\Mail\RenderedMailDto|null $preview}
+{varType string $previewEmail}
+{varType bool $mailUsable}
+{block title}{_'ui.invoice.template_type.' . $item->type}{/block}
+{block content}
+{include '@tabs.latte'}
+{var $form = $presenter['mailTemplateForm']}
+<div class="mb-4 flex flex-wrap items-center justify-between gap-3">
+	<div class="flex items-center gap-3">
+		<a n:href="mail" class="btn btn-ghost" aria-label="{_'ui.common.back'}">{icon('arrow-left')}</a>
+		<h2 class="card-title">{_'ui.invoice.template_type.' . $item->type}</h2>
+		<span n:if="$item->isDefault" class="badge badge-draft">{_'ui.mail.template_default'}</span>
+	</div>
+	<a n:if="!$item->isDefault" n:href="resetTemplate! type: $item->type" class="btn btn-ghost text-rose-600" data-confirm="{_'ui.mail.reset_confirm'}" data-testid="mail-template-reset">{icon('refresh')} {_'ui.mail.reset'}</a>
+</div>
+
+<form n:name="mailTemplateForm" class="ajax grid gap-6 lg:grid-cols-3" novalidate data-naja-force-redirect data-testid="mail-template-form"
+	x-data="{ target: null, insert(token) { const el = this.target ?? this.$root.querySelector('[data-placeholder-target=html]'); if (el.htmlEditor) { el.htmlEditor.insert(token); return; } const s = this.target ? el.selectionStart : el.value.length; const e = this.target ? el.selectionEnd : s; el.setRangeText(token, s, e, 'end'); el.dispatchEvent(new Event('input')); el.focus(); } }"
+	@focusin="if ($event.target.dataset.placeholderTarget) target = $event.target" @html-editor-focus="target = $event.detail">
+	<div class="card card-body space-y-4 lg:col-span-2">
+		<div n:if="$form->getOwnErrors()" class="flash flash-error" role="alert"><p n:foreach="$form->getOwnErrors() as $error">{$error}</p></div>
+		{include field, control: $form['subject']}
+		{include field, control: $form['bodyHtml']}
+		{include field, control: $form['bodyText']}
+		{include field, control: $form['attachPdf']}
+		<div class="flex flex-wrap justify-end gap-2">
+			<a n:href="mail" class="btn">{_'ui.common.cancel'}</a>
+			<button n:name="preview" class="btn" data-testid="mail-template-preview">{icon('eye')} {_'ui.mail.preview'}</button>
+			<button n:if="$mailUsable && $previewEmail !== ''" n:name="sendPreview" class="btn" title="{_'ui.mail.preview_send_hint'}" data-testid="mail-template-send-preview">{icon('send')} {_'ui.mail.preview_send', ['email' => $previewEmail]}</button>
+			<button n:name="send" class="btn btn-primary">{_'ui.common.save'}</button>
+		</div>
+	</div>
+	<aside class="space-y-6">
+		<section class="card card-body">
+			<h3 class="card-title mb-1">{_'ui.mail.placeholders'}</h3>
+			<p class="mb-3 text-xs text-zinc-500">{_'ui.mail.placeholders_hint'}</p>
+			<ul class="space-y-1 text-xs">
+				<li n:foreach="$placeholders as $p" class="flex items-baseline justify-between gap-2">
+					<button type="button" class="font-mono text-indigo-600 hover:underline" data-token="{$p['token']}" @click="insert($el.dataset.token)" data-testid="placeholder-{$p['key']}">{$p['token']}</button>
+					<span class="text-right text-zinc-500">{_'ui.mail.placeholder.' . $p['key']}</span>
+				</li>
+			</ul>
+		</section>
+	</aside>
+	<section n:snippet="preview" class="lg:col-span-3" data-testid="mail-preview">
+		{if $preview !== null}
+			<div class="card" x-data="{ tab: 'html' }">
+				<div class="flex flex-wrap items-center justify-between gap-2 border-b border-zinc-200 px-4 py-3 dark:border-zinc-800">
+					<div>
+						<h3 class="card-title">{_'ui.mail.preview'}</h3>
+						<p class="text-xs text-zinc-500">{_'ui.mail.preview_hint'}</p>
+					</div>
+					<nav class="subnav">
+						<button type="button" :class="tab === 'html' && 'active'" @click="tab = 'html'">{_'ui.mail.preview_html'}</button>
+						<button type="button" :class="tab === 'text' && 'active'" @click="tab = 'text'">{_'ui.mail.preview_text'}</button>
+					</nav>
+				</div>
+				<p class="border-b border-zinc-200 px-4 py-2 text-sm dark:border-zinc-800"><span class="text-zinc-500">{_'ui.mail.subject'}:</span> <strong data-testid="mail-preview-subject">{$preview->subject}</strong></p>
+				<iframe x-show="tab === 'html'" sandbox class="h-96 w-full bg-white" title="{_'ui.mail.preview_html'}" srcdoc="{$preview->bodyHtmlInline()|htmlDocument}"></iframe>
+				<pre x-show="tab === 'text'" x-cloak class="overflow-auto p-4 text-xs whitespace-pre-wrap">{$preview->bodyText}</pre>
+			</div>
+		{/if}
+	</section>
+</form>
+{/block}

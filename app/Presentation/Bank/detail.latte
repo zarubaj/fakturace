@@ -1,0 +1,121 @@
+{import '@status.latte'}
+{varType App\Application\Bank\BankTransactionDetailDto $detail}
+{block title}{_'ui.bank.detail.title'} {$detail->transaction->bookedOn|date}{/block}
+{block content}
+{var $t = $detail->transaction}
+<div class="mb-6 flex flex-wrap items-start justify-between gap-3">
+	<div class="flex items-center gap-3">
+		<a n:href="default" class="btn btn-ghost" aria-label="{_'ui.common.back'}">{icon('arrow-left')}</a>
+		<div>
+			<h1 class="page-title">{_'ui.bank.detail.title'} <span n:class="$t->isIncoming() ? 'text-emerald-700 dark:text-emerald-400'" data-testid="bank-detail-amount">{$t->amount|money: $t->currency}</span></h1>
+			<p class="mt-1" data-testid="bank-detail-status">{include matchStatus, status: $t->matchStatus}</p>
+		</div>
+	</div>
+	<div class="flex flex-wrap gap-2">
+		{if !$t->isIncoming() && in_array($t->matchStatus, ['unmatched', 'partial'], true)}
+			<a n:href=":Expense:edit fromTransaction: $t->id" class="btn btn-primary" data-testid="bank-create-received">{icon('plus')} {_'ui.bank.detail.create_received'}</a>
+		{/if}
+		{if in_array($t->matchStatus, ['unmatched', 'categorized'], true)}
+			<a n:href=":Settings:rule fromTransaction: $t->id" class="btn" data-testid="bank-create-rule" title="{_'ui.bank.detail.create_rule_hint'}">{icon('settings')} {_'ui.bank.detail.create_rule'}</a>
+		{/if}
+		{if $t->matchStatus === 'unmatched'}
+			<a n:href="ignore! ignored: true" class="btn" data-testid="bank-ignore" title="{_'ui.bank.detail.ignore_hint'}">{icon('ban')} {_'ui.bank.detail.ignore'}</a>
+		{elseif $t->matchStatus === 'ignored'}
+			<a n:href="ignore! ignored: false" class="btn" data-testid="bank-unignore">{icon('refresh')} {_'ui.bank.detail.unignore'}</a>
+		{/if}
+	</div>
+</div>
+
+<div class="grid gap-6 lg:grid-cols-3">
+	<div class="space-y-6 lg:col-span-2">
+		<section class="card" data-testid="bank-payments">
+			<div class="border-b border-zinc-200 px-4 py-3 dark:border-zinc-800"><h2 class="card-title">{_'ui.bank.detail.payments'}</h2></div>
+			{if $detail->payments}
+				<table class="table">
+					<thead><tr><th>{_'ui.bank.detail.document'}</th><th>{_'ui.bank.detail.party'}</th><th class="amount">{_'ui.bank.amount'}</th><th></th></tr></thead>
+					<tbody>
+						<tr n:foreach="$detail->payments as $p">
+							<td><a n:if="$p->direction === 'received'" n:href=":Expense:detail $p->documentId" class="font-medium hover:text-indigo-600">{$p->documentNumber}</a><a n:if="$p->direction !== 'received'" n:href=":Invoice:detail $p->documentId, kind: $p->documentType" class="font-medium hover:text-indigo-600">{$p->documentNumber}</a>
+								<span n:if="$p->documentType === 'proforma'" class="badge ml-1">{_'ui.proforma.badge'}</span></td>
+							<td>{$p->customerName}</td>
+							<td class="amount whitespace-nowrap">{$p->amount|money: $p->currency}</td>
+							<td class="w-10"><a n:href="unassign! paymentId: $p->paymentId" class="btn btn-ghost btn-sm text-rose-600"
+								data-confirm="{_'ui.bank.detail.unassign_confirm'}"
+								aria-label="{_'ui.bank.detail.unassign'}" title="{_'ui.bank.detail.unassign'}" data-testid="bank-unassign">{icon('x')}</a></td>
+						</tr>
+					</tbody>
+				</table>
+				<p n:if="$t->matchStatus === 'partial'" class="border-t border-zinc-200 px-4 py-3 text-sm text-zinc-500 dark:border-zinc-800">
+					{_'ui.bank.detail.unassigned', ['amount' => ($t->unassignedAmount|money: $t->currency)]}</p>
+			{elseif $t->matchStatus === 'categorized'}
+				<div class="flex flex-wrap items-center justify-between gap-3 px-4 py-4 text-sm" data-testid="bank-category">
+					<p>{_'ui.bank.detail.categorized', ['category' => $t->categoryName]}
+						<span n:if="$t->note" class="text-zinc-500">· {$t->note}</span>
+						<span n:if="$t->paymentRuleName" class="block text-xs text-zinc-500">{_'ui.bank.detail.by_rule', ['rule' => $t->paymentRuleName]}</span>
+						<a n:if="$t->counterpartTransactionId" n:href="detail $t->counterpartTransactionId" class="block text-xs text-indigo-600 hover:underline">{_'ui.bank.detail.counterpart'}</a></p>
+					<a n:href="uncategorize!" class="btn btn-sm" data-testid="bank-uncategorize">{_'ui.bank.detail.uncategorize'}</a>
+				</div>
+			{elseif $t->matchStatus === 'ignored'}
+				<p class="px-4 py-6 text-sm text-zinc-500">{_'ui.bank.detail.ignored'}</p>
+			{else}
+				<p class="px-4 py-6 text-sm text-zinc-500">{_'ui.bank.detail.no_payments'}</p>
+			{/if}
+		</section>
+
+		<section n:if="$t->matchStatus === 'unmatched'" class="card card-body" data-testid="bank-categorize">
+			<h2 class="card-title mb-1">{_'ui.bank.categorize.title'}</h2>
+			<p class="mb-3 text-sm text-zinc-500">{_'ui.bank.categorize.hint'}</p>
+			{include '../@form.latte', form: $presenter['categorizeForm']}
+		</section>
+
+		<section n:if="in_array($t->matchStatus, ['unmatched', 'partial'], true)" class="card" data-testid="bank-candidates">
+			<div class="border-b border-zinc-200 px-4 py-3 dark:border-zinc-800">
+				<h2 class="card-title">{_'ui.bank.detail.candidates'}</h2>
+				<p class="mt-1 text-sm text-zinc-500">{_'ui.bank.detail.candidates_hint'}</p>
+			</div>
+			{if $detail->candidates}
+				<div class="overflow-x-auto">
+					<table class="table">
+						<thead><tr><th>{_'ui.bank.detail.document'}</th><th>{_'ui.bank.detail.party'}</th><th>{_'ui.bank.variable_symbol'}</th>
+							<th>{_'ui.bank.detail.due_date'}</th><th class="amount">{_'ui.bank.detail.remaining'}</th><th></th></tr></thead>
+						<tbody>
+							<tr n:foreach="array_slice($detail->candidates, 0, 10) as $c" data-testid="bank-candidate">
+								<td><a n:if="$c->direction === 'received'" n:href=":Expense:detail $c->documentId" class="font-medium hover:text-indigo-600">{$c->number}</a><a n:if="$c->direction !== 'received'" n:href=":Invoice:detail $c->documentId, kind: $c->documentType" class="font-medium hover:text-indigo-600">{$c->number}</a>
+								<span n:if="$c->documentType === 'proforma'" class="badge ml-1" data-testid="candidate-proforma">{_'ui.proforma.badge'}</span>
+								<span n:if="$c->documentType === 'correction'" class="badge ml-1" data-testid="candidate-correction">{_'ui.correction.badge'}</span>
+									<span n:if="$c->supplierNumber" class="block text-xs text-zinc-500">{$c->supplierNumber}</span></td>
+								<td>{$c->customerName} <span n:if="$c->accountMatch" class="badge badge-paid ml-1">{_'ui.bank.detail.account_match'}</span></td>
+								<td>{$c->variableSymbol} <span n:if="$c->variableSymbolMatch" class="badge badge-paid ml-1">{_'ui.bank.detail.vs_match'}</span></td>
+								<td class="whitespace-nowrap">{$c->dueDate|date}</td>
+								<td class="amount whitespace-nowrap">{$c->remainingAmount|money: $c->currency}
+									<span n:if="$c->amountMatch" class="badge badge-paid ml-1">{_'ui.bank.detail.amount_match'}</span></td>
+								<td class="text-right"><a n:href="assign! documentId: $c->documentId" class="btn btn-sm" data-testid="bank-assign-candidate">{_'ui.bank.detail.assign'}</a></td>
+							</tr>
+						</tbody>
+					</table>
+				</div>
+				<div class="border-t border-zinc-200 p-4 dark:border-zinc-800">
+					<h3 class="mb-3 text-sm font-semibold">{_'ui.bank.assign.title'}</h3>
+					{include '../@form.latte', form: $presenter['assignForm']}
+				</div>
+			{else}
+				<p class="px-4 py-6 text-sm text-zinc-500">{_'ui.bank.detail.no_candidates'}</p>
+			{/if}
+		</section>
+	</div>
+
+	<aside class="card card-body h-fit">
+		<dl class="space-y-3 text-sm" data-testid="bank-detail-info">
+			<div><dt class="text-zinc-500">{_'ui.bank.booked_on'}</dt><dd>{$t->bookedOn|date}</dd></div>
+			<div><dt class="text-zinc-500">{_'ui.bank.account'}</dt><dd>{$t->bankAccountName}</dd></div>
+			<div><dt class="text-zinc-500">{_'ui.bank.counterparty'}</dt><dd>{$t->counterpartyName ?? '—'}<p n:if="$t->counterparty()" class="text-zinc-500">{$t->counterparty()}</p></dd></div>
+			<div><dt class="text-zinc-500">{_'ui.bank.variable_symbol'}</dt><dd>{$t->variableSymbol ?? '—'}</dd></div>
+			<div n:if="$t->constantSymbol"><dt class="text-zinc-500">{_'ui.bank.constant_symbol'}</dt><dd>{$t->constantSymbol}</dd></div>
+			<div n:if="$t->specificSymbol"><dt class="text-zinc-500">{_'ui.bank.specific_symbol'}</dt><dd>{$t->specificSymbol}</dd></div>
+			<div n:if="$t->message"><dt class="text-zinc-500">{_'ui.bank.message'}</dt><dd>{$t->message}</dd></div>
+			<div><dt class="text-zinc-500">{_'ui.bank.external_id'}</dt><dd class="font-mono text-xs">{$t->externalId}</dd></div>
+			<div n:if="$t->importId"><dt class="text-zinc-500">{_'ui.bank.import_source'}</dt><dd><a n:href="default import: $t->importId" class="text-indigo-600 hover:underline">{_'ui.bank.imports.show'}</a></dd></div>
+		</dl>
+	</aside>
+</div>
+{/block}

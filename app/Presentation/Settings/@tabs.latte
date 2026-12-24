@@ -1,0 +1,16 @@
+<div class="mb-6">
+	<div class="mb-4 flex flex-wrap items-baseline justify-between gap-2">
+		<h1 class="page-title">{_'ui.settings.title'}</h1>
+		<a n:href=":Import:default" class="text-sm text-zinc-500 hover:text-indigo-600" data-testid="migrate-link">{icon('upload', 'size-4 inline')} {_'ui.import.link'}</a>
+	</div>
+	<nav class="subnav" aria-label="{_'ui.settings.title'}">
+		<a n:href="company" n:class="$presenter->isLinkCurrent('company') || $presenter->isLinkCurrent('vatRegistration') ? active">{_'ui.settings.tabs.company'}</a>
+		<a n:href="bankAccounts" n:class="$presenter->isLinkCurrent('bankAccount*') ? active">{_'ui.settings.tabs.bank_accounts'}</a>
+		<a n:href="units" n:class="$presenter->isLinkCurrent('unit*') ? active">{_'ui.settings.tabs.units'}</a>
+		<a n:href="paymentMethods" n:class="$presenter->isLinkCurrent('paymentMethod*') ? active">{_'ui.settings.tabs.payment_methods'}</a>
+		<a n:href="categories" n:class="$presenter->isLinkCurrent('categor*') ? active" data-testid="settings-categories">{_'ui.settings.tabs.categories'}</a>
+		<a n:href="rules" n:class="$presenter->isLinkCurrent('rule*') ? active" data-testid="settings-rules">{_'ui.settings.tabs.rules'}</a>
+		<a n:href="numberSeries" n:class="$presenter->isLinkCurrent('numberSeries') || $presenter->isLinkCurrent('series') ? active">{_'ui.settings.tabs.number_series'}</a>
+		<a n:href="mail" n:class="in_array($presenter->getAction(), ['mail', 'mailTemplate'], true) ? active" data-testid="settings-mail">{_'ui.settings.tabs.mail'}</a>
+	</nav>
+</div>

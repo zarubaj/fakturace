@@ -1,0 +1,14 @@
+{varType int $code}
+{varType string $key}
+<!DOCTYPE html>
+<html lang="cs">
+<head>{include '../../@head.latte'}<title>{$code} · {_'ui.app.name'}</title></head>
+<body class="flex min-h-screen items-center justify-center px-4">
+	<div class="text-center">
+		<p class="text-5xl font-semibold text-zinc-300">{$code}</p>
+		<h1 class="mt-4 text-xl font-semibold">{_'ui.error.' . $key . '.title'}</h1>
+		<p class="mt-2 text-sm text-zinc-500">{_'ui.error.' . $key . '.text'}</p>
+		<a n:href=":Dashboard:default" class="btn btn-primary mt-6">{_'ui.error.home'}</a>
+	</div>
+</body>
+</html>

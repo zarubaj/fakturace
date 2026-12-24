@@ -1,0 +1,92 @@
+# DPH (zákon č. 235/2004 Sb.): limity obratu, sazby, lhůty – platnost v čase, viz docs/tech/legislativa.md a dph.md
+
+-
+	key: vat.turnover_limit
+	legal_forms: [individual, legal_entity]
+	value: 2000000
+	valid_from: '2025-01-01'
+	legal_ref: '§ 6 odst. 1 zákona č. 235/2004 Sb. (obrat za kalendářní rok)'
+	source_url: 'https://financnisprava.gov.cz/assets/cs/prilohy/d-seznam-dani/11977_25_Informace_ke_zmenam_v_platcovstv2025.pdf'
+	note: 'Překročení = plátcem od 1. 1. následujícího roku, přihláška do 10 pracovních dnů'
+-
+	key: vat.turnover_limit_immediate
+	legal_forms: [individual, legal_entity]
+	value: 2536500
+	valid_from: '2025-01-01'
+	legal_ref: '§ 6 odst. 2 písm. b) zákona č. 235/2004 Sb.'
+	source_url: 'https://financnisprava.gov.cz/assets/cs/prilohy/d-seznam-dani/11977_25_Informace_ke_zmenam_v_platcovstv2025.pdf'
+	note: 'Překročení = plátcem dnem následujícím po překročení'
+
+# Sazby DPH (§ 47 zákona č. 235/2004 Sb.) – editor dokladu nabízí sazby platné k DUZP (Model\Legislation\VatRates)
+-
+	key: vat.rate.standard
+	legal_forms: [individual, legal_entity]
+	value: '21'
+	valid_from: '2013-01-01'
+	legal_ref: '§ 47 odst. 1 písm. a) zákona č. 235/2004 Sb. (základní sazba)'
+	source_url: 'https://www.zakonyprolidi.cz/cs/2004-235'
+-
+	key: vat.rate.reduced_first
+	legal_forms: [individual, legal_entity]
+	value: '15'
+	valid_from: '2013-01-01'
+	valid_to: '2023-12-31'
+	legal_ref: '§ 47 odst. 1 písm. b) zákona č. 235/2004 Sb. ve znění do 31. 12. 2023 (první snížená sazba)'
+	source_url: 'https://www.zakonyprolidi.cz/cs/2004-235'
+	note: 'Konsolidační balíček (zákon č. 349/2023 Sb.) sloučil snížené sazby 15 % a 10 % do 12 % od 1. 1. 2024'
+-
+	key: vat.rate.reduced_second
+	legal_forms: [individual, legal_entity]
+	value: '10'
+	valid_from: '2015-01-01'
+	valid_to: '2023-12-31'
+	legal_ref: '§ 47 odst. 1 písm. c) zákona č. 235/2004 Sb. ve znění do 31. 12. 2023 (druhá snížená sazba)'
+	source_url: 'https://www.zakonyprolidi.cz/cs/2004-235'
+-
+	key: vat.rate.reduced
+	legal_forms: [individual, legal_entity]
+	value: '12'
+	valid_from: '2024-01-01'
+	legal_ref: '§ 47 odst. 1 písm. b) zákona č. 235/2004 Sb. ve znění zákona č. 349/2023 Sb. (snížená sazba)'
+	source_url: 'https://www.zakonyprolidi.cz/cs/2004-235'
+-
+	key: vat.rate.zero
+	legal_forms: [individual, legal_entity]
+	value: '0'
+	valid_from: '2013-01-01'
+	legal_ref: '§ 63–§ 71 zákona č. 235/2004 Sb. (osvobozená plnění – na dokladu bez daně)'
+	note: 'Není zákonná sazba; položka bez daně u osvobozeného plnění (s nárokem i bez nároku na odpočet)'
+
+# Lhůty a limity
+-
+	key: vat.invoice_deadline_days
+	legal_forms: [individual, legal_entity]
+	value: 15
+	valid_from: '2013-01-01'
+	legal_ref: '§ 28 odst. 5 zákona č. 235/2004 Sb. (daňový doklad do 15 dnů od DUZP / přijetí úplaty)'
+-
+	key: vat.quarterly_turnover_limit
+	legal_forms: [individual, legal_entity]
+	value: 10000000
+	valid_from: '2013-01-01'
+	valid_to: '2024-12-31'
+	legal_ref: '§ 99a odst. 1 zákona č. 235/2004 Sb. ve znění do 31. 12. 2024 (obrat pro čtvrtletní zdaňovací období)'
+-
+	key: vat.quarterly_turnover_limit
+	legal_forms: [individual, legal_entity]
+	value: 15000000
+	valid_from: '2025-01-01'
+	legal_ref: '§ 99a odst. 1 zákona č. 235/2004 Sb. ve znění účinném od 1. 1. 2025 (obrat pro čtvrtletní zdaňovací období)'
+	source_url: 'https://financnisprava.gov.cz/assets/cs/prilohy/d-seznam-dani/11977_25_Informace_ke_zmenam_v_platcovstv2025.pdf'
+-
+	key: vat.kh_item_threshold
+	legal_forms: [individual, legal_entity]
+	value: 10000
+	valid_from: '2016-01-01'
+	legal_ref: '§ 101d zákona č. 235/2004 Sb. (kontrolní hlášení – doklady nad 10 000 Kč včetně daně jednotlivě)'
+-
+	key: vat.identified_goods_limit
+	legal_forms: [individual, legal_entity]
+	value: 326000
+	valid_from: '2013-01-01'
+	legal_ref: '§ 6g zákona č. 235/2004 Sb. (identifikovaná osoba – pořízení zboží z jiného členského státu za kalendářní rok)'

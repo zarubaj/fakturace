@@ -1,0 +1,10 @@
+<form n:name="filterForm" class="mb-4 flex flex-wrap items-end gap-3">
+	{foreach $presenter['filterForm']->getControls() as $control}
+		{continueIf $control instanceof Nette\Forms\Controls\Button || $control instanceof Nette\Forms\Controls\HiddenField}
+		<div>
+			<label n:name="$control" class="label">{_$control->getCaption()}</label>
+			<select n:name="$control" class="input" data-submit-on-change></select>
+		</div>
+	{/foreach}
+	<button n:name="filter" class="btn">{icon('search')} {_'ui.invoice.filter.submit'}</button>
+</form>

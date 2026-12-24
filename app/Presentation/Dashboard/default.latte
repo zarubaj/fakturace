@@ -1,0 +1,47 @@
+{import '../@invoiceBadges.latte'}
+{varType array $stats}
+{block title}{_'ui.dashboard.title'}{/block}
+{block content}
+<h1 class="page-title mb-6">{_'ui.dashboard.title'}</h1>
+<a n:if="$stats['awaitingInvoice'] > 0" n:href=":Invoice:default, kind: proforma, status: paid" class="flash flash-warning mb-6 block hover:underline" data-testid="awaiting-invoice">
+	{_'ui.dashboard.awaiting_invoice', ['count' => $stats['awaitingInvoice']]}
+</a>
+<div n:if="$stats['pendingInvoiceEmails'] > 0" class="flash flash-warning mb-6 flex flex-wrap items-center justify-between gap-3" data-testid="pending-invoice-emails">
+	<span>{_'ui.dashboard.pending_invoice_emails', ['count' => $stats['pendingInvoiceEmails']]}</span>
+	<a n:href="sendPendingInvoices!" class="btn btn-sm">{icon('mail')} {_'ui.dashboard.send_pending'}</a>
+</div>
+<div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+	<div class="card card-body">
+		<p class="text-sm text-zinc-500">{_'ui.dashboard.issued_year', ['year' => $stats['year']]}</p>
+		<p class="amount mt-1 text-left text-2xl font-semibold" data-testid="stat-issued">{$stats['issued']|money: $stats['currency']}</p>
+	</div>
+	<div class="card card-body">
+		<p class="text-sm text-zinc-500">{_'ui.dashboard.unpaid'}</p>
+		<p class="amount mt-1 text-left text-2xl font-semibold" data-testid="stat-unpaid">{$stats['unpaid']|money: $stats['currency']}</p>
+	</div>
+	<div class="card card-body">
+		<p class="text-sm text-zinc-500">{_'ui.dashboard.overdue'}</p>
+		<p n:class="amount, mt-1, text-left, text-2xl, font-semibold, $stats['overdue'] !== '0.00' ? text-rose-600" data-testid="stat-overdue">{$stats['overdue']|money: $stats['currency']}</p>
+	</div>
+	<a n:href=":Invoice:default, sent: 'no'" class="card card-body hover:border-indigo-300" data-testid="stat-unsent">
+		<p class="text-sm text-zinc-500">{_'ui.dashboard.unsent'}</p>
+		<p n:class="mt-1, text-2xl, font-semibold, $stats['unsent'] > 0 ? text-amber-600">{_'ui.dashboard.unsent_count', ['count' => $stats['unsent']]}</p>
+	</a>
+</div>
+
+<div class="card mt-6">
+	<div class="flex items-center justify-between border-b border-zinc-200 px-4 py-3 dark:border-zinc-800">
+		<h2 class="card-title">{_'ui.dashboard.recent'}</h2>
+		<a n:href=":Invoice:default" class="text-sm text-indigo-600 hover:underline">{_'ui.dashboard.all_invoices'}</a>
+	</div>
+	{if $stats['recent']}
+		{include invoiceTable, invoices: $stats['recent']}
+	{else}
+		<div class="empty-state">
+			{icon('file-text', 'size-8 text-zinc-300')}
+			<p>{_'ui.dashboard.empty'}</p>
+			<a n:href=":Invoice:edit" class="btn btn-primary">{icon('plus')} {_'ui.invoice.new_first'}</a>
+		</div>
+	{/if}
+</div>
+{/block}

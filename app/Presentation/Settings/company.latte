@@ -1,0 +1,62 @@
+{varType App\Application\Vat\VatRegistrationsDto $vat}
+{varType bool $hasLogo}
+{block title}{_'ui.settings.tabs.company'}{/block}
+{block content}
+{include '@tabs.latte'}
+<div class="card card-body max-w-3xl">
+	{include '../@form.latte', form: $presenter['companyForm']}
+</div>
+<div class="card card-body mt-6 max-w-3xl" id="logo" data-testid="company-logo">
+	<h2 class="card-title">{_'ui.settings.logo.title'}</h2>
+	<p class="mt-1 mb-4 text-sm text-zinc-500">{_'ui.settings.logo.intro'}</p>
+	{if $hasLogo}
+	<div class="mb-4 flex flex-wrap items-center gap-4">
+		<div class="rounded-lg border border-zinc-200 bg-white p-3 dark:border-zinc-800">
+			<img src="{link logo}" alt="{_'ui.settings.logo.title'}" class="max-h-20 max-w-60" data-testid="company-logo-preview">
+		</div>
+		<a n:href="removeLogo!" class="btn btn-ghost btn-sm text-rose-600" data-confirm="{_'ui.settings.logo.remove_confirm'}" data-testid="company-logo-remove">{icon('trash')} {_'ui.settings.logo.remove'}</a>
+	</div>
+	{else}
+	<p class="mb-4 text-sm" data-testid="company-logo-empty">{_'ui.settings.logo.empty'}</p>
+	{/if}
+	{include '../@form.latte', form: $presenter['logoForm']}
+</div>
+{include vat, vat: $vat}
+{/block}
+
+{define vat, App\Application\Vat\VatRegistrationsDto $vat}
+<div class="card mt-6 max-w-3xl" id="vat" data-testid="vat-registrations">
+	<div class="card-body pb-0">
+		<div class="flex flex-wrap items-baseline justify-between gap-2">
+			<h2 class="card-title">{_'ui.vat.title'}
+				<span n:class="badge, ml-2, $vat->current->status === 'none' ? badge-draft : badge-paid" data-testid="vat-current">{_'ui.vat.status.' . $vat->current->status}{if $vat->current->validFrom} {_'ui.vat.since', [date => ($vat->current->validFrom|date)]}{/if}</span>
+			</h2>
+			<a n:href="vatRegistration" class="btn btn-sm">{icon('plus')} {_'ui.vat.new'}</a>
+		</div>
+		<p class="mt-2 text-sm text-zinc-500">{_'ui.vat.intro'}</p>
+		<p n:if="$vat->current->nextChange" class="mt-2 text-sm font-medium" data-testid="vat-next">{_'ui.vat.next_change', [date => ($vat->current->nextChange|date), status => ('ui.vat.status.' . $vat->current->nextStatus|translate)]}</p>
+	</div>
+	{if $vat->registrations}
+	<table class="table mt-3">
+		<thead><tr><th>{_'ui.vat.columns.status'}</th><th>{_'ui.vat.columns.valid_from'}</th><th>{_'ui.vat.columns.valid_to'}</th><th>{_'ui.vat.columns.dic'}</th><th>{_'ui.vat.columns.tax_period'}</th><th></th></tr></thead>
+		<tbody>
+			<tr n:foreach="$vat->registrations as $item">
+				<td class="font-medium">{_'ui.vat.status.' . $item->status}
+					<div n:if="$item->note !== ''" class="text-xs font-normal text-zinc-500">{$item->note}</div></td>
+				<td>{$item->validFrom|date}</td>
+				<td>{if $item->validTo}{$item->validTo|date}{else}<span class="text-zinc-500">{_'ui.vat.ongoing'}</span>{/if}</td>
+				<td>{$item->dic}</td>
+				<td>{if $item->taxPeriod}{_'ui.vat.tax_period.' . $item->taxPeriod}{/if}</td>
+				<td class="text-right whitespace-nowrap">
+					<a n:href="vatRegistration $item->id, end: true" class="btn btn-ghost btn-sm" data-testid="vat-end">{_'ui.vat.end.link'}</a>
+					<a n:href="vatRegistration $item->id" class="btn btn-ghost btn-sm" aria-label="{_'ui.common.edit'}">{icon('pencil')}</a>
+					<a n:href="deleteVatRegistration! $item->id" class="btn btn-ghost btn-sm text-rose-600" data-confirm="{_'ui.vat.delete_confirm'}" aria-label="{_'ui.common.delete'}">{icon('trash')}</a>
+				</td>
+			</tr>
+		</tbody>
+	</table>
+	{else}
+	<p class="card-body text-sm text-zinc-500">{_'ui.vat.empty'}</p>
+	{/if}
+</div>
+{/define}

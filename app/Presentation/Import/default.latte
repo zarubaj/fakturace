@@ -1,0 +1,100 @@
+{varType App\Application\DocumentImport\DocumentImportResultDto|null $result}
+{varType App\Application\DocumentImport\DocumentImportDto[] $imports}
+{varType string[] $formats}
+{block title}{_'ui.import.title'}{/block}
+{block content}
+<div class="mb-6">
+	<h1 class="page-title">{_'ui.import.title'}</h1>
+	<p class="mt-1 max-w-3xl text-sm text-zinc-500">{_'ui.import.intro'}</p>
+	<p class="mt-1 max-w-3xl text-sm text-zinc-500" data-testid="import-vat-hint">{_'ui.import.vat_hint'} <a n:href=":Settings:company#vat" class="underline">{_'ui.vat.title'}</a></p>
+</div>
+
+<div class="grid gap-6 lg:grid-cols-3">
+	<section class="card card-body lg:col-span-2" data-testid="import-form">
+		<h2 class="card-title mb-4">{_'ui.import.form.title'}</h2>
+		{include '../@form.latte', form: $presenter['importForm'], ajax: true}
+	</section>
+	<aside class="card card-body text-sm">
+		<h2 class="card-title mb-3">{_'ui.import.steps.title'}</h2>
+		<ol class="list-decimal space-y-2 pl-5 text-zinc-600 dark:text-zinc-400">
+			<li>{_'ui.import.steps.export'}</li>
+			<li>{_'ui.import.steps.check'}</li>
+			<li>{_'ui.import.steps.import'}</li>
+			<li>{_'ui.import.steps.payments'}</li>
+		</ol>
+		<p class="mt-4 text-xs text-zinc-500">{_'ui.import.steps.limits'}</p>
+	</aside>
+</div>
+
+<div n:snippet="result">
+	<section n:if="$result" class="card mt-6" data-testid="import-result">
+		<div class="flex flex-wrap items-center justify-between gap-2 border-b border-zinc-200 px-4 py-3 dark:border-zinc-800">
+			<h2 class="card-title">{$result->dryRun ? ('ui.import.result.preview'|translate) : ('ui.import.result.done'|translate)}</h2>
+			<p class="text-sm text-zinc-500" data-testid="import-summary">
+				{if $result->dryRun}
+					{_'ui.import.result.preview_summary', ['ready' => $result->readyCount, 'duplicates' => $result->duplicateCount, 'failed' => $result->failedCount, 'contacts' => $result->newContactCount]}
+				{else}
+					{_'ui.import.result.done_summary', ['imported' => $result->importedCount, 'duplicates' => $result->duplicateCount, 'failed' => $result->failedCount, 'contacts' => $result->newContactCount]}
+				{/if}
+			</p>
+		</div>
+		<div class="overflow-x-auto">
+			<table class="table">
+				<thead><tr>
+					<th>{_'ui.import.result.number'}</th><th>{_'ui.import.result.customer'}</th><th>{_'ui.import.result.issue_date'}</th>
+					<th class="amount">{_'ui.import.result.total'}</th><th>{_'ui.import.result.status'}</th><th>{_'ui.import.result.note'}</th>
+				</tr></thead>
+				<tbody>
+					{foreach $result->documents as $d}
+					{varType App\Application\DocumentImport\ImportedDocumentDto $d}
+					<tr data-testid="import-row" data-status="{$d->status}" data-number="{$d->number}">
+						<td class="whitespace-nowrap">
+							{if $d->documentId && $result->direction === 'received'}<a n:href=":Expense:detail $d->documentId" class="font-medium hover:text-indigo-600">{$d->number}</a>{elseif $d->documentId}<a n:href=":Invoice:detail $d->documentId" class="font-medium hover:text-indigo-600">{$d->number}</a>{else}<span class="font-medium">{$d->number ?? '—'}</span>{/if}
+							<p class="max-w-56 truncate text-xs text-zinc-500" title="{$d->filename}">{$d->filename}</p>
+						</td>
+						<td>{$d->customerName ?? '—'}<p n:if="$d->customerIco" class="text-xs text-zinc-500">{_'ui.import.result.ico', ['ico' => $d->customerIco]}</p></td>
+						<td class="whitespace-nowrap">{if $d->issueDate}{$d->issueDate|date}{/if}</td>
+						<td class="amount whitespace-nowrap">{if $d->total !== null && $d->currency !== null}{$d->total|money: $d->currency}{/if}</td>
+						<td><span n:class="badge, App\Presentation\Import\ImportPresenter::badge($d->status)">{_'ui.import.status.' . $d->status}</span></td>
+						<td class="text-xs">
+							{if $d->errorCode}
+								<span class="text-rose-600 dark:text-rose-400" data-testid="import-error">{$presenter->errors->message($d->errorCode, $d->errorParams)}</span>
+							{elseif $d->status === 'duplicate'}
+								<span class="text-zinc-500">{_'ui.import.result.duplicate'}</span>
+							{else}
+								<span n:if="$d->contact" class="block text-zinc-500">{_'ui.import.contact.' . $d->contact}</span>
+								<span n:if="$d->numberSeriesName" class="block text-zinc-500">{_'ui.import.result.series', ['series' => $d->numberSeriesName]}</span>
+							{/if}
+						</td>
+					</tr>
+					{/foreach}
+				</tbody>
+			</table>
+		</div>
+		<p n:if="$result->dryRun && $result->readyCount > 0" class="border-t border-zinc-200 px-4 py-3 text-sm text-zinc-500 dark:border-zinc-800">{_'ui.import.result.preview_next'}</p>
+	</section>
+</div>
+
+<section n:snippet="history" class="card mt-6" data-testid="import-history">
+	<div class="border-b border-zinc-200 px-4 py-3 dark:border-zinc-800"><h2 class="card-title">{_'ui.import.history.title'}</h2></div>
+	{if $imports}
+	<div class="overflow-x-auto">
+		<table class="table">
+			<thead><tr>
+				<th>{_'ui.import.history.created_at'}</th><th>{_'ui.import.history.files'}</th><th class="amount">{_'ui.import.history.counts'}</th>
+			</tr></thead>
+			<tbody>
+				<tr n:foreach="$imports as $i" data-testid="import-history-row">
+					{varType App\Application\DocumentImport\DocumentImportDto $i}
+					<td class="whitespace-nowrap">{$i->createdAt|dateTime}<p class="text-xs text-zinc-500">{_'ui.import.direction.' . $i->direction} · {_'ui.import.format.' . $i->format}<span n:if="$i->createdBy"> · {$i->createdBy}</span></p></td>
+					<td class="max-w-md truncate" title="{$i->filename}">{$i->filename}</td>
+					<td class="amount whitespace-nowrap">{_'ui.import.history.count_summary', ['imported' => $i->importedCount, 'duplicates' => $i->duplicateCount, 'failed' => $i->failedCount]}</td>
+				</tr>
+			</tbody>
+		</table>
+	</div>
+	{else}
+		<p class="px-4 py-6 text-sm text-zinc-500">{_'ui.import.history.empty'}</p>
+	{/if}
+</section>
+{/block}

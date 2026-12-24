@@ -1,0 +1,46 @@
+{varType App\Application\Bank\PaymentRuleDto[] $items}
+{varType string[] $templates}
+{varType App\Application\Company\BankAccountDto[] $ownAccounts}
+{varType array<int, string> $summaries}
+{block title}{_'ui.settings.tabs.rules'}{/block}
+{block content}
+{include '@tabs.latte'}
+<div class="mb-4 flex flex-wrap items-center justify-between gap-2">
+	<p class="max-w-3xl text-sm text-zinc-500">{_'ui.rule.intro'}</p>
+	<div class="flex gap-2">
+		<a n:if="$items" n:href="applyRules!" class="btn" data-testid="rules-apply">{icon('refresh')} {_'ui.rule.apply'}</a>
+		<a n:href="rule" class="btn btn-primary" data-testid="rule-new">{icon('plus')} {_'ui.rule.new'}</a>
+	</div>
+</div>
+<div class="card mb-6">
+	{if $items}
+	<table class="table" data-testid="rules-table">
+		<thead><tr><th>{_'ui.rule.priority'}</th><th>{_'ui.rule.name'}</th><th>{_'ui.rule.conditions'}</th><th>{_'ui.rule.category'}</th><th class="amount">{_'ui.rule.applied'}</th><th></th></tr></thead>
+		<tbody>
+			<tr n:foreach="$items as $r" n:class="!$r->active ? text-zinc-400" data-testid="rule-row">
+				<td class="text-zinc-500">{$r->priority}</td>
+				<td class="font-medium"><a n:href="rule $r->id" class="hover:text-indigo-600">{$r->name}</a>
+					<span n:if="!$r->active" class="badge badge-draft ml-2">{_'ui.common.inactive'}</span></td>
+				<td class="text-xs text-zinc-500">{$summaries[$r->id]}</td>
+				<td>{$r->categoryName}</td>
+				<td class="amount">{$r->appliedCount}</td>
+				<td class="text-right whitespace-nowrap">
+					<a n:href="rule $r->id" class="btn btn-ghost btn-sm" aria-label="{_'ui.common.edit'}">{icon('pencil')}</a>
+					<a n:href="deleteRule! $r->id" class="btn btn-ghost btn-sm text-rose-600" data-confirm="{_'ui.rule.delete_confirm'}" aria-label="{_'ui.common.delete'}">{icon('trash')}</a>
+				</td>
+			</tr>
+		</tbody>
+	</table>
+	{else}
+	<div class="empty-state">{icon('settings', 'size-8 text-zinc-300')}<p>{_'ui.rule.empty'}</p></div>
+	{/if}
+</div>
+<div class="card card-body" data-testid="rule-templates">
+	<h2 class="card-title mb-1">{_'ui.rule.suggestions'}</h2>
+	<p class="mb-3 text-sm text-zinc-500">{_'ui.rule.suggestions_hint'}</p>
+	<div class="flex flex-wrap gap-2">
+		<a n:foreach="$templates as $template" n:href="rule template: $template" class="btn btn-sm">{icon('plus')} {_'ui.rule.templates.' . $template}</a>
+		<a n:foreach="$ownAccounts as $account" n:href="rule ownAccount: $account->id" class="btn btn-sm">{icon('plus')} {_'ui.rule.templates.transfer'} – {$account->name}</a>
+	</div>
+</div>
+{/block}

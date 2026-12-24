@@ -1,0 +1,86 @@
+{import '../@fields.latte'}
+{varType App\Application\Recurring\RecurringDocumentDto|null $item}
+{varType string[] $placeholders}
+{varType bool $withVat}
+{block title}{$item ? $item->name : ('ui.recurring.new'|translate)}{/block}
+{block content}
+{var $form = $presenter['templateForm']}
+<div class="mb-6 flex items-center gap-3">
+	<a n:href="$item ? 'detail' : 'default', id: $item?->id" class="btn btn-ghost" aria-label="{_'ui.common.back'}">{icon('arrow-left')}</a>
+	<h1 class="page-title">{$item ? $item->name : ('ui.recurring.new'|translate)}</h1>
+</div>
+<form n:name="templateForm" class="space-y-6" novalidate data-testid="recurring-form">
+	<div n:snippet="form">
+		{var $form = $presenter['templateForm']}
+		<div n:if="$form->getOwnErrors()" class="flash flash-error" role="alert">
+			<p n:foreach="$form->getOwnErrors() as $error">{$error}</p>
+		</div>
+	</div>
+	<div class="grid gap-6 lg:grid-cols-3">
+		<section class="card card-body lg:col-span-2">
+			<h2 class="card-title mb-3">{_'ui.recurring.section.document'}</h2>
+			<div class="grid grid-cols-6 gap-4">
+				{foreach [name, contactId, outputType, seriesId, currency, paymentMethodId, bankAccountId, dueDays, categoryId] as $name}
+					{include field, control: $form[$name]}
+				{/foreach}
+				{if $withVat}{include field, control: $form['vatMode']}{/if}
+			</div>
+		</section>
+		<section class="card card-body">
+			<h2 class="card-title mb-3">{_'ui.recurring.section.plan'}</h2>
+			<div class="grid grid-cols-6 gap-4">
+				{foreach [intervalCount, startsOn, endsOn, maxOccurrences, billInArrears, issueOffsetDays, issueMode] as $name}
+					{include field, control: $form[$name]}
+				{/foreach}
+			</div>
+		</section>
+	</div>
+
+	<section class="card">
+		<div class="border-b border-zinc-200 px-4 py-3 dark:border-zinc-800">
+			<h2 class="card-title">{_'ui.invoice.items'}</h2>
+			<p class="mt-1 text-xs text-zinc-500" data-testid="period-placeholders">{_'ui.recurring.placeholders_hint'}
+				{foreach $placeholders as $p}<code class="mx-0.5">{='{' . $p . '}'}</code>{/foreach}</p>
+		</div>
+		<div n:snippet="items" class="overflow-x-auto p-4">
+			{var $form = $presenter['templateForm']}
+			<table class="table">
+				<thead><tr>
+					<th class="w-1/2">{_'ui.invoice.item.name'}</th><th class="w-28">{_'ui.invoice.item.quantity'}</th>
+					<th class="w-28">{_'ui.invoice.item.unit'}</th><th class="w-36">{_'ui.invoice.item.unit_price'}</th>{if $withVat}<th class="w-32">{_'ui.expense.vat_rate'}</th>{/if}<th class="w-10"></th>
+				</tr></thead>
+				<tbody>
+					{foreach $form['items']->getContainers() as $row}
+						<tr>
+							{foreach $withVat ? [name, quantity, unit, unitPrice, vatRate] : [name, quantity, unit, unitPrice] as $field}
+								<td>
+									<label n:name="$row[$field]" class="sr-only">{_$row[$field]->getCaption()}</label>
+									{if $field === 'unit' || $field === 'vatRate'}<select n:name="$row[$field]" class="input"></select>
+									{else}<input n:name="$row[$field]" n:class="input, $field !== 'name' ? text-right, $row[$field]->hasErrors() ? has-error">{/if}
+									<p n:foreach="$row[$field]->getErrors() as $error" class="field-error">{$error}</p>
+								</td>
+							{/foreach}
+							<td>{if isset($row['multiplier_remover'])}<button n:name="$row['multiplier_remover']" class="btn btn-ghost btn-sm text-rose-600" aria-label="{_'ui.invoice.item.remove'}">{icon('x')}</button>{/if}</td>
+						</tr>
+					{/foreach}
+				</tbody>
+			</table>
+			<div class="mt-3">
+				{foreach $form['items']->getCreateButtons() as $button}
+					<button n:name="$button" class="btn btn-sm">{icon('plus')} {_'ui.invoice.item.add'}</button>
+				{/foreach}
+			</div>
+		</div>
+	</section>
+
+	<section class="card card-body grid gap-4 sm:grid-cols-2">
+		{include field, control: $form['noteBefore']}
+		{include field, control: $form['noteFooter']}
+	</section>
+
+	<div class="flex justify-end gap-2">
+		<a n:href="$item ? 'detail' : 'default', id: $item?->id" class="btn">{_'ui.common.cancel'}</a>
+		<button n:name="send" class="btn btn-primary" data-testid="recurring-save">{icon('check')} {_'ui.common.save'}</button>
+	</div>
+</form>
+{/block}

@@ -1,0 +1,63 @@
+# Daň z příjmů fyzických osob (§ 7 výdajový paušál, sazby, hranice 23 %, zaokrouhlení)
+
+-
+	key: tax_rate_basic
+	legal_forms: [individual]
+	value: '0.15'
+	valid_from: '2025-01-01'
+	legal_ref: '§ 16 odst. 1 písm. a) zákona č. 586/1992 Sb.'
+	source_url: 'https://www.behounek.eu/l/zmeny-v-danich/'
+-
+	key: tax_rate_high
+	legal_forms: [individual]
+	value: '0.23'
+	valid_from: '2025-01-01'
+	legal_ref: '§ 16 odst. 1 písm. b) zákona č. 586/1992 Sb.'
+	source_url: 'https://www.behounek.eu/l/zmeny-v-danich/'
+-
+	key: tax_high_threshold
+	legal_forms: [individual]
+	formula: 'avg_wage * 36'
+	round: ceil
+	published: 1676052
+	valid_from: '2025-01-01'
+	valid_to: '2025-12-31'
+	legal_ref: '§ 16 odst. 2 zákona č. 586/1992 Sb. (36násobek průměrné mzdy)'
+	source_url: 'https://www.behounek.eu/l/zmeny-v-danich/'
+-
+	key: tax_high_threshold
+	legal_forms: [individual]
+	formula: 'avg_wage * 36'
+	round: ceil
+	published: 1762812
+	valid_from: '2026-01-01'
+	legal_ref: '§ 16 odst. 2 zákona č. 586/1992 Sb. (36násobek průměrné mzdy)'
+	source_url: 'https://www.behounek.eu/l/zmeny-v-danich/'
+-
+	key: flat_expense.trade_60
+	legal_forms: [individual]
+	value:
+		rate: '0.60'
+		cap: 1200000
+	valid_from: '2025-01-01'
+	legal_ref: '§ 7 odst. 7 písm. b) zákona č. 586/1992 Sb.'
+	source_url: 'https://www.businessinfo.cz/navody/co-jsou-pausalni-vydaje-a-komu-se-pri-vypoctu-dane-vyplaceji/'
+	note: 'Živnost volná (vč. IT); strop odpovídá příjmům 2 000 000 Kč'
+-
+	key: rounding.tax_base
+	legal_forms: [individual]
+	value:
+		mode: floor
+		step: 100
+	valid_from: '2025-01-01'
+	legal_ref: '§ 16 zákona č. 586/1992 Sb. (základ daně zaokrouhlený na celá sta Kč dolů)'
+	source_url: 'https://www.zakonyprolidi.cz/cs/1992-586'
+-
+	key: rounding.tax
+	legal_forms: [individual]
+	value:
+		mode: ceil
+		step: 1
+	valid_from: '2025-01-01'
+	legal_ref: '§ 146 zákona č. 280/2009 Sb. (daň na celé Kč nahoru)'
+	source_url: 'https://www.zakonyprolidi.cz/cs/2009-280'

@@ -1,0 +1,211 @@
+{* Faktura, výzva k úhradě a opravný daňový doklad v2 (mPDF) – DPH podle snapshotu dokladu.
+   Texty přes translátor (lang/pdf.cs.neon), jen snapshot dokladu, nic se nepočítá.
+   Neplátce a identifikovaná osoba v tuzemsku vypadají jako v1 („Neplátce DPH“, bez DIČ dodavatele a bez DUZP). *}
+{varType App\Application\Invoice\InvoiceDto $invoice}
+{varType string|null $qr}
+{varType bool $draft}
+{varType string $css}
+<html>
+<head>
+	<meta charset="utf-8">
+	<style>{$css|noescape}</style>
+</head>
+<body>
+{var $s = $invoice->supplier}
+{var $c = $invoice->customer}
+{var $cur = $invoice->currency}
+{var $proforma = $invoice->type === 'proforma'}
+{var $payer = $s->vatStatus === 'payer'}
+{var $mode = $invoice->vatMode}
+{* daňový doklad s DPH údaji: plátce, nebo identifikovaná osoba u plnění do EU *}
+{var $taxDocument = !$proforma && ($payer || $mode === 'eu_reverse_charge')}
+{var $withRates = $mode === 'with_vat'}
+{var $fromProforma = $invoice->isFromProforma()}
+<table class="header">
+	<tr>
+		<td>
+			<h1>{$invoice->isCorrection() ? ('pdf.correction.title'|translate) : ($proforma ? ('pdf.proforma.title'|translate) : ($payer ? ('pdf.invoice.title_vat'|translate) : ('pdf.invoice.title'|translate)))} {$invoice->number ?? ($draft ? ('pdf.invoice.draft'|translate) : '')}</h1>
+		</td>
+		<td class="right muted small">
+			{if !$payer && $mode === 'none'}{_'pdf.invoice.non_vat_payer'}{/if}
+		</td>
+	</tr>
+</table>
+
+<table class="parties">
+	<tr>
+		<td class="party">
+			<div class="label">{_'pdf.invoice.supplier'}</div>
+			<div class="party-name">{$s->party->name}</div>
+			<div>{$s->party->street}</div>
+			<div>{$s->party->zip} {$s->party->city}</div>
+			<div style="margin-top: 2mm">
+				{if $s->party->ico}{_'pdf.invoice.ico'}: {$s->party->ico}<br>{/if}
+				{if ($payer || $mode === 'eu_reverse_charge') && $s->party->dic}{_'pdf.invoice.dic'}: {$s->party->dic}<br>{/if}
+				{if !$payer && $mode === 'none'}{_'pdf.invoice.non_vat_payer'}<br>{/if}
+			</div>
+			<div class="registry">{$s->registryText}</div>
+			<div class="small" style="margin-top: 2mm">
+				{if $s->party->email}{$s->party->email}<br>{/if}
+				{if $s->phone}{$s->phone}{/if}
+			</div>
+		</td>
+		<td class="gap"></td>
+		<td class="party">
+			<div class="label">{_'pdf.invoice.customer'}</div>
+			<div class="party-name">{$c->name}</div>
+			<div>{$c->street}</div>
+			<div>{$c->zip} {$c->city}{if $c->country !== 'CZ'}, {$c->country}{/if}</div>
+			<div style="margin-top: 2mm">
+				{if $c->ico}{_'pdf.invoice.ico'}: {$c->ico}<br>{/if}
+				{if $c->dic}{_'pdf.invoice.dic'}: {$c->dic}<br>{/if}
+			</div>
+		</td>
+	</tr>
+</table>
+
+<table class="meta">
+	<tr>
+		<td style="width: 50%">
+			<table>
+				<tr><td class="key">{_'pdf.invoice.issue_date'}</td><td>{$invoice->issueDate|date}</td></tr>
+				{if $taxDocument && $invoice->taxableSupplyDate}
+				<tr><td class="key">{_'pdf.invoice.taxable_supply_date'}</td><td>{$invoice->taxableSupplyDate|date}</td></tr>
+				{/if}
+				<tr><td class="key">{_'pdf.invoice.due_date'}</td><td><strong>{$invoice->dueDate|date}</strong></td></tr>
+				{if $invoice->periodFrom && $invoice->periodTo}
+				<tr><td class="key">{_'pdf.invoice.period'}</td><td>{$invoice->periodFrom|date} – {$invoice->periodTo|date}</td></tr>
+				{/if}
+				<tr><td class="key">{_'pdf.invoice.payment_method'}</td><td>{$invoice->paymentMethodLabel}</td></tr>
+			</table>
+		</td>
+		<td style="width: 50%">
+			<table>
+				{if $invoice->showBankDetails && $s->bankAccountNumber}
+				<tr><td class="key">{_'pdf.invoice.bank_account'}</td><td><strong>{$s->bankAccountNumber}/{$s->bankCode}</strong></td></tr>
+				{if $s->iban}<tr><td class="key">{_'pdf.invoice.iban'}</td><td>{$s->iban}</td></tr>{/if}
+				{if $s->bic}<tr><td class="key">{_'pdf.invoice.bic'}</td><td>{$s->bic}</td></tr>{/if}
+				{/if}
+				<tr><td class="key">{_'pdf.invoice.variable_symbol'}</td><td><strong>{$invoice->variableSymbol ?? '—'}</strong></td></tr>
+				{if $invoice->constantSymbol}<tr><td class="key">{_'pdf.invoice.constant_symbol'}</td><td>{$invoice->constantSymbol}</td></tr>{/if}
+				{if $invoice->specificSymbol}<tr><td class="key">{_'pdf.invoice.specific_symbol'}</td><td>{$invoice->specificSymbol}</td></tr>{/if}
+			</table>
+		</td>
+	</tr>
+</table>
+
+{if $invoice->isCorrection()}
+<div class="note"><strong>{_'pdf.correction.original', ['number' => (string) $invoice->relatedDocumentNumber]}</strong>{if $invoice->correctionReason} {_'pdf.correction.reason', ['reason' => $invoice->correctionReason]}{/if}</div>
+{/if}
+
+{if $fromProforma}
+<div class="note">{_'pdf.invoice.from_proforma', ['number' => $invoice->relatedDocumentNumber]}{if $invoice->remainingAmount === '0.00'} <strong>{_'pdf.invoice.paid_do_not_pay'}</strong>{/if}</div>
+{/if}
+
+{if $invoice->noteBefore !== ''}
+<div class="note">{$invoice->noteBefore|breakLines}</div>
+{/if}
+
+<table class="items">
+	<thead>
+		<tr>
+			<th>{_'pdf.invoice.item_name'}</th>
+			<th class="num">{_'pdf.invoice.quantity'}</th>
+			<th class="num">{$withRates ? ('pdf.vat.unit_price_net'|translate) : ('pdf.invoice.unit_price'|translate)}</th>
+			{if $withRates}
+			<th class="num">{_'pdf.vat.base'}</th>
+			<th class="num">{_'pdf.vat.rate'}</th>
+			<th class="num">{_'pdf.vat.vat'}</th>
+			<th class="num">{_'pdf.vat.total_with_vat'}</th>
+			{else}
+			<th class="num">{_'pdf.invoice.line_total'}</th>
+			{/if}
+		</tr>
+	</thead>
+	<tbody>
+		<tr n:foreach="$invoice->items as $item">
+			<td>{$item->name}</td>
+			<td class="num">{$item->quantity|quantity}{if $item->unit !== '' && $item->unit !== '-'}&nbsp;{$item->unit}{/if}</td>
+			<td class="num">{$item->unitPrice|money: $cur}</td>
+			<td class="num">{$item->lineTotal|money: $cur}</td>
+			{if $withRates}
+			<td class="num">{if $item->vatRate !== null}{$item->vatRate|replace: '.00', ''}&nbsp;%{else}{_'pdf.vat.none'}{/if}</td>
+			<td class="num">{if $item->vatAmount !== null}{$item->vatAmount|money: $cur}{/if}</td>
+			<td class="num">{$item->lineTotalWithVat|money: $cur}</td>
+			{/if}
+		</tr>
+	</tbody>
+</table>
+
+<table class="totals">
+	<tr>
+		<td style="width: 45%">
+			{if $invoice->vatSummary}
+			<table class="vat-summary">
+				<tr><th>{_'pdf.vat.rate'}</th><th class="num">{_'pdf.vat.base'}</th><th class="num">{_'pdf.vat.vat'}</th></tr>
+				<tr n:foreach="$invoice->vatSummary as $v">
+					<td>{$v->vatRate}&nbsp;%</td>
+					<td class="num">{$v->base|money: $cur}</td>
+					<td class="num">{$v->vat|money: $cur}</td>
+				</tr>
+			</table>
+			{if $invoice->vatTotalNative !== null}
+			<div class="small muted" style="margin-top: 2mm">{_'pdf.vat.native_title', ['rate' => str_replace('.', ',', rtrim(rtrim($invoice->exchangeRate, '0'), '.')), 'currency' => $cur, 'date' => ($invoice->taxableSupplyDate ?? $invoice->issueDate|date)]}</div>
+			<table class="vat-summary">
+				<tr n:foreach="$invoice->vatSummary as $v">
+					<td>{$v->vatRate}&nbsp;%</td>
+					<td class="num">{$v->baseNative|money: 'CZK'}</td>
+					<td class="num">{$v->vatNative|money: 'CZK'}</td>
+				</tr>
+			</table>
+			{/if}
+			{/if}
+		</td>
+		<td style="width: 10%"></td>
+		<td>
+			<table>
+				{if $invoice->vatSummary}
+				<tr><td>{_'pdf.vat.subtotal'}</td><td class="num">{$invoice->subtotal|money: $cur}</td></tr>
+				<tr><td>{_'pdf.vat.vat_total'}</td><td class="num">{$invoice->vatTotal|money: $cur}</td></tr>
+				{elseif $invoice->roundingAdjustment !== '0.00'}
+				<tr><td>{_'pdf.invoice.subtotal'}</td><td class="num">{$invoice->subtotal|money: $cur}</td></tr>
+				{/if}
+				{if $invoice->roundingAdjustment !== '0.00'}
+				<tr><td>{_'pdf.invoice.rounding'}</td><td class="num">{$invoice->roundingAdjustment|money: $cur}</td></tr>
+				{/if}
+				<tr class="grand"><td>{_'pdf.invoice.total_due'}</td><td class="num">{$invoice->total|money: $cur}</td></tr>
+			</table>
+		</td>
+	</tr>
+</table>
+
+{if !$proforma}
+	{if $mode === 'reverse_charge'}
+	<div class="note"><strong>{_'pdf.vat.reverse_charge'}</strong></div>
+	{elseif $mode === 'eu_reverse_charge'}
+	<div class="note"><strong>{_'pdf.vat.reverse_charge'}</strong> {_'pdf.vat.reverse_charge_en'}</div>
+	{elseif $mode === 'outside_scope'}
+	<div class="note"><strong>{_'pdf.vat.outside_scope'}</strong></div>
+	{elseif $mode === 'exempt'}
+	<div class="note"><strong>{_'pdf.vat.exempt', ['reason' => (string) $invoice->exemptionReason]}</strong></div>
+	{/if}
+{/if}
+
+{if $qr}
+<table class="payment">
+	<tr>
+		<td class="small muted" style="vertical-align: bottom">{_'pdf.invoice.qr_hint'}</td>
+		<td class="qr"><img src="{$qr|nocheck}" style="width: 36mm; height: 36mm"></td>
+	</tr>
+</table>
+{/if}
+
+{if $invoice->noteFooter !== ''}
+<div class="note">{$invoice->noteFooter|breakLines}</div>
+{/if}
+
+{if $proforma}
+<div class="note"><strong>{_'pdf.proforma.not_tax_document'}</strong> {$payer ? ('pdf.proforma.after_payment_vat'|translate) : ('pdf.proforma.after_payment'|translate)}{if $invoice->vatSummary} {_'pdf.vat.proforma_info'}{/if}</div>
+{/if}
+</body>
+</html>

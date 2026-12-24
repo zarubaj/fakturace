@@ -1,0 +1,54 @@
+{varType App\Application\Finance\CashJournalDto $journal}
+{block title}{_'ui.finance.tabs.journal'}{/block}
+{block content}
+{include '@tabs.latte'}
+<div class="flex flex-wrap items-start justify-between gap-3">
+	{include '@filter.latte'}
+	<div class="mb-4 flex gap-2">
+		<a n:href="export format: csv" class="btn" data-testid="journal-csv">{icon('download')} {_'ui.finance.journal.csv'}</a>
+		<a n:href="export format: pdf" class="btn" data-testid="journal-pdf">{icon('download')} {_'ui.finance.journal.pdf'}</a>
+	</div>
+</div>
+{var $t = $journal->totals}
+<div class="card overflow-x-auto">
+	<table class="table text-sm [&_td]:px-2 [&_th]:px-2" data-testid="journal-table">
+		<thead>
+			<tr>
+				<th>{_'ui.finance.journal.date'} / {_'ui.finance.journal.document'}</th><th>{_'ui.bank.detail.party'}</th><th>{_'ui.invoice.form.category'}</th>
+				<th class="amount" title="{_'ui.finance.journal.income_taxable'}">{_'ui.finance.journal.income_taxable_short'}</th><th class="amount" title="{_'ui.finance.journal.income_non_taxable'}">{_'ui.finance.journal.income_non_taxable_short'}</th>
+				<th class="amount" title="{_'ui.finance.journal.expense_taxable'}">{_'ui.finance.journal.expense_taxable_short'}</th><th class="amount" title="{_'ui.finance.journal.expense_non_taxable'}">{_'ui.finance.journal.expense_non_taxable_short'}</th>
+				<th class="amount" title="{_'ui.finance.journal.transfer'}">{_'ui.finance.journal.transfer_short'}</th>
+			</tr>
+		</thead>
+		<tbody>
+			<tr n:foreach="$journal->rows as $r" n:class="$r->kind === 'uncategorized' ? 'bg-amber-50 dark:bg-amber-950/30'" data-testid="journal-row" data-kind="{$r->kind}">
+				<td class="whitespace-nowrap">
+					<span class="block">{$r->date|date}</span>
+					{if $r->documentId}
+						<a n:href="($r->documentDirection === 'received' ? ':Expense:detail' : ':Invoice:detail') $r->documentId" class="text-xs text-zinc-500 hover:text-indigo-600">{$r->documentNumber}{if $r->supplierNumber} · {$r->supplierNumber}{/if}</a>
+					{elseif $r->transactionId}
+						<a n:href=":Bank:detail $r->transactionId" class="text-xs text-zinc-500 hover:text-indigo-600">{icon('landmark', 'size-3 inline')} {_'ui.finance.journal.transaction'}</a>
+					{/if}
+				</td>
+				<td class="max-w-44 truncate">{$r->counterparty}<span n:if="$r->description" class="block truncate text-xs text-zinc-500">{$r->description}</span></td>
+				<td>{if $r->kind === 'uncategorized'}<a n:href=":Bank:detail $r->transactionId" class="badge badge-unpaid">{_'ui.finance.journal.to_categorize'}</a>{else}{$r->categoryName ?? '—'}{/if}</td>
+				<td class="amount">{if $r->incomeTaxable !== '0.00'}{$r->incomeTaxable|money: 'CZK'}{/if}</td>
+				<td class="amount">{if $r->incomeNonTaxable !== '0.00'}{$r->incomeNonTaxable|money: 'CZK'}{/if}</td>
+				<td class="amount">{if $r->expenseTaxable !== '0.00'}{$r->expenseTaxable|money: 'CZK'}{/if}</td>
+				<td class="amount">{if $r->expenseNonTaxable !== '0.00'}{$r->expenseNonTaxable|money: 'CZK'}{/if}</td>
+				<td class="amount">{if $r->transfer !== '0.00'}{$r->transfer|money: 'CZK'}{elseif $r->kind === 'uncategorized'}<span class="text-zinc-500">{($r->direction === 'income' ? $r->amount : '-' . $r->amount)|money: 'CZK'}</span>{/if}</td>
+			</tr>
+			<tr n:if="!$journal->rows"><td colspan="8" class="py-6 text-center text-zinc-500">{_'ui.finance.empty'}</td></tr>
+		</tbody>
+		<tfoot>
+			<tr class="font-semibold" data-testid="journal-totals">
+				<td colspan="3">{_'ui.finance.journal.total'}</td>
+				<td class="amount">{$t->incomeTaxable|money: 'CZK'}</td><td class="amount">{$t->incomeNonTaxable|money: 'CZK'}</td>
+				<td class="amount">{$t->expenseTaxable|money: 'CZK'}</td><td class="amount">{$t->expenseNonTaxable|money: 'CZK'}</td>
+				<td class="amount">{$t->transfer|money: 'CZK'}</td>
+			</tr>
+		</tfoot>
+	</table>
+</div>
+<p n:if="$t->uncategorizedCount > 0" class="mt-3 text-sm text-amber-700 dark:text-amber-400">{_'ui.finance.journal.uncategorized_note', ['count' => $t->uncategorizedCount]}</p>
+{/block}

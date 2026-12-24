@@ -1,0 +1,10 @@
+{varType App\Application\Bank\PaymentRuleDto|null $item}
+{block title}{$item ? $item->name : ('ui.rule.new'|translate)}{/block}
+{block content}
+{include '@tabs.latte'}
+<div class="card card-body max-w-3xl">
+	<h2 class="mb-1 text-base font-semibold">{$item ? $item->name : ('ui.rule.new'|translate)}</h2>
+	<p class="mb-4 text-sm text-zinc-500">{_'ui.rule.form_hint'}</p>
+	{include '../@form.latte', form: $presenter['ruleForm']}
+</div>
+{/block}

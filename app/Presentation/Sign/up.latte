@@ -1,0 +1,13 @@
+{layout '../@auth.latte'}
+{varType int $step}
+{block title}{_'ui.sign.title_up'}{/block}
+{block content}
+<h1 class="page-title">{_'ui.sign.title_up'}</h1>
+<p class="mt-1 mb-6 text-sm text-zinc-500">{_'ui.sign.step', ['step' => $step, 'count' => 2]} – {$step === 1 ? ('ui.sign.step_user'|translate) : ('ui.sign.step_company'|translate)}</p>
+{if $step === 1}
+	{include '../@form.latte' form: signUpUserForm}
+{else}
+	{include '../@form.latte' form: signUpCompanyForm}
+{/if}
+<p class="mt-6 text-sm text-zinc-500">{_'ui.sign.has_account'} <a n:href="in" class="font-medium text-indigo-600 hover:underline">{_'ui.sign.link_in'}</a></p>
+{/block}

@@ -1,0 +1,69 @@
+# Mzdové veličiny pro daň a pojistné. Formát záznamu: docs/tech/legislativa.md
+# (key, value | formula + round + published, valid_from, valid_to, legal_ref, source_url, note, id, supersedes, superseded)
+
+-
+	key: vvz
+	legal_forms: [individual]
+	value: 43967
+	valid_from: '2025-01-01'
+	valid_to: '2025-12-31'
+	legal_ref: 'nařízení vlády č. 282/2024 Sb. (VVZ za rok 2023)'
+	source_url: 'https://www.cssz.cz/rozhodne-castky-a-limity'
+	note: 'Všeobecný vyměřovací základ roku t−2'
+-
+	key: vvz
+	legal_forms: [individual]
+	value: 46278
+	valid_from: '2026-01-01'
+	legal_ref: 'nařízení vlády pro rok 2026 (VVZ za rok 2024)'
+	source_url: 'https://www.e15.cz/finexpert/danove-priznani/minimalni-zalohy-osvc-na-socialni-pojisteni-2026-vyse-odvodu-kdy-a-kam-je-zaplatit-1427552'
+-
+	key: wage_coefficient
+	legal_forms: [individual]
+	value: '1.0589'
+	valid_from: '2025-01-01'
+	valid_to: '2025-12-31'
+	legal_ref: 'nařízení vlády č. 282/2024 Sb. (přepočítací koeficient)'
+	source_url: 'https://www.cssz.cz/rozhodne-castky-a-limity'
+-
+	key: wage_coefficient
+	legal_forms: [individual]
+	value: '1.0581'
+	valid_from: '2026-01-01'
+	legal_ref: 'nařízení vlády pro rok 2026 (přepočítací koeficient)'
+	source_url: 'https://www.e15.cz/finexpert/danove-priznani/minimalni-zalohy-osvc-na-socialni-pojisteni-2026-vyse-odvodu-kdy-a-kam-je-zaplatit-1427552'
+-
+	key: avg_wage
+	legal_forms: [individual]
+	formula: 'vvz * wage_coefficient'
+	round: ceil
+	published: 46557
+	valid_from: '2025-01-01'
+	valid_to: '2025-12-31'
+	legal_ref: '§ 5b zákona č. 589/1992 Sb., § 3a zákona č. 592/1992 Sb.'
+	source_url: 'https://www.cssz.cz/rozhodne-castky-a-limity'
+	note: 'Průměrná mzda pro pojistné = VVZ × přepočítací koeficient'
+-
+	key: avg_wage
+	legal_forms: [individual]
+	formula: 'vvz * wage_coefficient'
+	round: ceil
+	published: 48967
+	valid_from: '2026-01-01'
+	legal_ref: '§ 5b zákona č. 589/1992 Sb., § 3a zákona č. 592/1992 Sb.'
+	source_url: 'https://www.e15.cz/finexpert/danove-priznani/minimalni-zalohy-osvc-na-socialni-pojisteni-2026-vyse-odvodu-kdy-a-kam-je-zaplatit-1427552'
+-
+	key: min_wage
+	legal_forms: [individual]
+	value: 20800
+	valid_from: '2025-01-01'
+	valid_to: '2025-12-31'
+	legal_ref: 'nařízení vlády č. 567/2006 Sb. ve znění pro rok 2025'
+	source_url: 'https://www.mpsv.cz/minimalni-mzda'
+-
+	key: min_wage
+	legal_forms: [individual]
+	value: 22400
+	valid_from: '2026-01-01'
+	legal_ref: 'nařízení vlády č. 567/2006 Sb. ve znění pro rok 2026'
+	source_url: 'https://www.vzp.cz/o-nas/tiskove-centrum/otazky-tydne/platby-zdravotniho-pojisteni-v-roce-2026'

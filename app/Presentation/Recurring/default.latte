@@ -1,0 +1,48 @@
+{varType App\Application\Recurring\RecurringDocumentDto[] $items}
+{block title}{_'ui.recurring.list.title'}{/block}
+{block content}
+<div class="mb-6 flex flex-wrap items-center justify-between gap-3">
+	<h1 class="page-title">{_'ui.recurring.list.title'}</h1>
+	<a n:href="edit" class="btn btn-primary" data-testid="new-recurring">{icon('plus')} {_'ui.recurring.new'}</a>
+</div>
+<p class="flash flash-info mb-4">{_'ui.recurring.list.hint'}</p>
+<div class="card">
+	{if $items}
+		<div class="overflow-x-auto">
+		<table class="table" data-testid="recurring-table">
+			<thead><tr>
+				<th>{_'ui.recurring.form.name'}</th><th>{_'ui.recurring.form.contact'}</th><th>{_'ui.recurring.form.output_type'}</th>
+				<th>{_'ui.recurring.form.interval'}</th><th>{_'ui.recurring.next_issue'}</th><th class="amount">{_'ui.invoice.total'}</th><th>{_'ui.invoice.state'}</th>
+			</tr></thead>
+			<tbody>
+				<tr n:foreach="$items as $t">
+					<td class="font-medium"><a n:href="detail $t->id" class="hover:text-indigo-600">{$t->name}</a></td>
+					<td>{$t->contactName}</td>
+					<td>{_'ui.recurring.output.' . $t->outputType}</td>
+					<td>{include interval, t: $t}</td>
+					<td>{if $t->nextIssueOn}{$t->nextIssueOn|date}{else}—{/if}</td>
+					<td class="amount">{$t->total|money: $t->currency}</td>
+					<td>
+						{if $t->finished}<span class="badge badge-draft">{_'ui.recurring.status.finished'}</span>
+						{elseif !$t->active}<span class="badge badge-cancelled">{_'ui.recurring.status.paused'}</span>
+						{else}<span class="badge badge-paid">{_'ui.recurring.status.active'}</span>{/if}
+						<span n:if="$t->lastError" class="badge badge-overdue" title="{_('errors.' . $t->lastError), $t->lastErrorParams}">{_'ui.recurring.status.error'}</span>
+					</td>
+				</tr>
+			</tbody>
+		</table>
+		</div>
+	{else}
+		<div class="empty-state">
+			{icon('file-clock', 'size-8 text-zinc-300')}
+			<p>{_'ui.recurring.list.empty'}</p>
+			<a n:href="edit" class="btn btn-primary">{icon('plus')} {_'ui.recurring.new'}</a>
+		</div>
+	{/if}
+</div>
+{/block}
+
+{define interval, App\Application\Recurring\RecurringDocumentDto $t}
+	{var $months = $t->intervalUnit === 'year' ? $t->intervalCount * 12 : $t->intervalCount}
+	{if in_array($months, [1, 3, 6, 12, 24], true)}{_('ui.recurring.interval.' . $months)}{else}{_'ui.recurring.every', ['count' => $t->intervalCount, 'unit' => (('ui.recurring.unit.' . $t->intervalUnit)|translate)]}{/if}
+{/define}
